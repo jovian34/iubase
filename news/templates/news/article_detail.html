@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }}{% endblock %}
+
+{% block header %}<h1>{{ article.title }}</h1>{% endblock %}
+
+{% block content %}
+<article>
+  {{ article.body|safe }}
+</article>
+{% endblock %}

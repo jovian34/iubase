@@ -21,6 +21,7 @@ urlpatterns = [
     path("live_game_blog/", include("live_game_blog.urls"), name="live_game_blog"),
     path("player_tracking/", include("player_tracking.urls"), name="player_tracking"),
     path(f"{os.getenv('ADMIN_WORD')}/", admin.site.urls),
+    path("", include("news.urls")),
 ]
 
 admin.site.site_header = "apps_iubase"

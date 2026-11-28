@@ -4,6 +4,7 @@ from news.models import Article
 from news.services.import_wordpress import import_wordpress_post
 from news.services.import_wordpress import (
     import_wordpress_export,
+    import_podcast_feed,
     iter_wordpress_posts,
 )
 
@@ -49,6 +50,22 @@ def test_import_wordpress_post_preserves_explicit_content_byline():
     )
 
     assert article.byline == "Carl James"
+
+
+@pytest.mark.django_db
+def test_import_wordpress_post_accepts_long_legacy_slug():
+    slug = "a-legacy-wordpress-post-slug-that-is-longer-than-fifty-characters"
+    article = import_wordpress_post(
+        {
+            "id": 1059,
+            "title": "Long slug article",
+            "slug": slug,
+            "url": f"https://iubase.com/{slug}/",
+            "body": "Article body",
+        }
+    )
+
+    assert article.slug == slug
 
 
 @pytest.mark.django_db
@@ -159,3 +176,42 @@ def test_import_wordpress_export_imports_published_posts_and_is_repeatable(tmp_p
     assert second_run == {"created": 0, "updated": 1, "skipped": 1}
     assert Article.objects.count() == 1
     assert Article.objects.get().wordpress_id == 3001
+
+
+@pytest.mark.django_db
+def test_import_podcast_feed_attaches_enclosure_metadata_to_matching_article(tmp_path):
+    article = Article.objects.create(
+        title="Talking Hoosier Baseball Episode",
+        slug="talking-hoosier-baseball-episode",
+        body="Episode body",
+        wordpress_url="https://iubase.com/talking-hoosier-baseball-episode/",
+        wordpress_id=4001,
+    )
+    feed = tmp_path / "podcast.xml"
+    feed.write_text(
+        """<?xml version="1.0"?>
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
+  <item><title>Talking Hoosier Baseball Episode</title>
+    <link>https://iubase.com/talking-hoosier-baseball-episode/</link>
+    <guid isPermaLink="false">episode-guid-4001</guid>
+    <pubDate>Thu, 02 May 2024 14:30:00 +0000</pubDate>
+    <enclosure url="https://iubase.com/wp-content/uploads/2024/05/episode.mp3"
+      length="123456" type="audio/mpeg" />
+    <itunes:duration>12:34</itunes:duration>
+    <description>Episode description</description>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    imported = import_podcast_feed(feed)
+
+    article.refresh_from_db()
+    assert imported == 1
+    assert article.is_podcast_episode is True
+    assert article.podcast_guid == "episode-guid-4001"
+    assert article.podcast_audio_url == (
+        "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2024/05/episode.mp3"
+    )
+    assert article.podcast_audio_length == 123456
+    assert article.podcast_duration == "12:34"

@@ -123,3 +123,36 @@ def import_wordpress_export(xml_path):
         import_wordpress_post(post)
         results["updated" if existing_article else "created"] += 1
     return results
+
+
+def import_podcast_feed(xml_path):
+    imported = 0
+    root = ElementTree.parse(xml_path).getroot()
+    for item in root.findall("./channel/item"):
+        article = Article.objects.filter(wordpress_url=item.findtext("link", "")).first()
+        if not article:
+            continue
+        enclosure = item.find("enclosure")
+        if enclosure is None:
+            continue
+        audio_url = enclosure.get("url", "").replace(
+            WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
+        )
+        guid = item.findtext("guid", "")
+        duration = item.findtext("itunes:duration", namespaces={
+            "itunes": "http://www.itunes.com/dtds/podcast-1.0.dtd"
+        }) or ""
+        article.is_podcast_episode = True
+        article.podcast_guid = guid
+        article.podcast_audio_url = audio_url
+        article.podcast_audio_length = int(enclosure.get("length", "0")) or None
+        article.podcast_duration = duration
+        article.save(update_fields=[
+            "is_podcast_episode",
+            "podcast_guid",
+            "podcast_audio_url",
+            "podcast_audio_length",
+            "podcast_duration",
+        ])
+        imported += 1
+    return imported

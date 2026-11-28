@@ -5,7 +5,10 @@
 {% block header %}<h1>{{ article.title }}</h1>{% endblock %}
 
 {% block content %}
-<article>
-  {{ article.body|safe }}
-</article>
+<div class="column-12 clear-both">
+  <div class="column-3"></div>
+  <article class="column-6">
+    {{ article.body|safe }}
+  </article>
+</div>
 {% endblock %}

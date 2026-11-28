@@ -5,6 +5,46 @@ from news.models import Article
 
 
 @pytest.mark.django_db
+def test_news_index_lists_published_articles_newest_first(client):
+    older = Article.objects.create(
+        title="Older published article",
+        slug="older-published-article",
+        body="Older body",
+        wordpress_url="https://iubase.com/older-published-article/",
+        published_at="2024-04-01T12:00:00-04:00",
+    )
+    newer = Article.objects.create(
+        title="Newer published article",
+        slug="newer-published-article",
+        body="Newer body",
+        wordpress_url="https://iubase.com/newer-published-article/",
+        published_at="2024-05-01T12:00:00-04:00",
+    )
+
+    response = client.get(reverse("news:index"))
+
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert content.index(newer.title) < content.index(older.title)
+
+
+@pytest.mark.django_db
+def test_news_index_links_to_percent_encoded_wordpress_slug(client):
+    Article.objects.create(
+        title="A post with encoded punctuation",
+        slug="hoosier-baseball-in-the-news-%e2%80%a2-1-24-19",
+        body="Article body",
+        wordpress_url="https://iubase.com/hoosier-baseball-in-the-news-%e2%80%a2-1-24-19/",
+        published_at="2019-01-24T12:00:00-05:00",
+    )
+
+    response = client.get(reverse("news:index"))
+
+    assert response.status_code == 200
+    assert b"hoosier-baseball-in-the-news-%e2%80%a2-1-24-19" in response.content
+
+
+@pytest.mark.django_db
 def test_legacy_wordpress_permalink_resolves_to_matching_article(client):
     article = Article.objects.create(
         title="A representative IUBase article",

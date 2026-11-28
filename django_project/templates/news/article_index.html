@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}IUBase News{% endblock %}
+
+{% block header %}<h1>IUBase News</h1>{% endblock %}
+
+{% block content %}
+<div class="column-12 clear-both">
+  <div class="column-3"></div>
+  <main class="column-6">
+    {% for article in articles %}
+      <article>
+        <h2><a href="/{{ article.slug }}/">{{ article.title }}</a></h2>
+        {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
+        <p>{{ article.published_at|date:"F j, Y" }}</p>
+      </article>
+    {% empty %}
+      <p>No articles have been published yet.</p>
+    {% endfor %}
+  </main>
+</div>
+{% endblock %}

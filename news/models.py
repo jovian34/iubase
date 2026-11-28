@@ -7,6 +7,17 @@ class Article(models.Model):
     body = models.TextField()
     wordpress_url = models.URLField(max_length=500, unique=True)
     wordpress_id = models.PositiveBigIntegerField(unique=True, null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    byline = models.CharField(max_length=255, blank=True)
+    categories = models.ManyToManyField("Category", related_name="articles", blank=True)
 
     def __str__(self):
         return self.title
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=120, unique=True)
+
+    def __str__(self):
+        return self.name

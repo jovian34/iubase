@@ -23,6 +23,10 @@ class Migration(migrations.Migration):
                 ("slug", models.SlugField(unique=True)),
                 ("body", models.TextField()),
                 ("wordpress_url", models.URLField(max_length=500, unique=True)),
+                (
+                    "wordpress_id",
+                    models.PositiveBigIntegerField(blank=True, null=True, unique=True),
+                ),
             ],
         ),
     ]

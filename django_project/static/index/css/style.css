@@ -723,3 +723,10 @@ select {
     
         
 }  /*end of 4K media query*/
+
+.article-body img,
+.article-featured-image {
+    display: block;
+    width: 100%;
+    height: auto;
+}

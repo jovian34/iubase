@@ -238,6 +238,60 @@ def test_import_converts_wordpress_audio_shortcode_to_native_player():
 
 
 @pytest.mark.django_db
+def test_import_converts_wordpress_caption_shortcode_to_figure():
+    article = import_wordpress_post(
+        {
+            "id": 1075,
+            "title": "Caption shortcode article",
+            "slug": "caption-shortcode-article",
+            "url": "https://iubase.com/caption-shortcode-article/",
+            "body": (
+                '[caption id="attachment_1" align="aligncenter" width="640"]'
+                '<img src="http://iubase.com/wp-content/uploads/2020/01/photo.jpg" '
+                'alt="Team photo" width="640"> Team photo caption[/caption]'
+            ),
+        }
+    )
+
+    assert '<figure class="wp-caption aligncenter">' in article.body
+    assert '<figcaption>Team photo caption</figcaption>' in article.body
+    assert "[caption" not in article.body
+    assert "[/caption]" not in article.body
+    assert "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2020/01/photo.jpg" in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_gallery_shortcode_using_attachment_records(tmp_path):
+    from news.services.import_wordpress import import_wordpress_export
+
+    export = tmp_path / "posts-and-attachments.xml"
+    export.write_text(
+        r"""<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <item><title>Gallery photo</title><link>https://iubase.com/?attachment_id=801</link>
+    <wp:post_id>801</wp:post_id><wp:post_type>attachment</wp:post_type>
+    <wp:attachment_url>https://iubase.com/wp-content/uploads/2020/01/gallery-photo.jpg</wp:attachment_url>
+  </item>
+  <item><title>Gallery article</title><link>https://iubase.com/gallery-article/</link>
+    <content:encoded><![CDATA[<p>Photos:</p>[gallery ids="801,802"]]]></content:encoded>
+    <wp:post_id>800</wp:post_id><wp:post_date>2020-01-10 12:00:00</wp:post_date>
+    <wp:post_name>gallery-article</wp:post_name><wp:status>publish</wp:status>
+    <wp:post_type>post</wp:post_type>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    import_wordpress_export(export)
+    article = Article.objects.get(wordpress_id=800)
+
+    assert "[gallery" not in article.body
+    assert "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2020/01/gallery-photo.jpg" in article.body
+    assert "gallery-photo.jpg" in article.body
+
+
+@pytest.mark.django_db
 def test_import_removes_closing_audio_shortcode_after_native_player():
     article = import_wordpress_post(
         {
@@ -254,6 +308,92 @@ def test_import_removes_closing_audio_shortcode_after_native_player():
 
     assert "<audio controls" in article.body
     assert "[/audio]" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_youtube_embed_shortcode_without_leaving_wrappers():
+    article = import_wordpress_post(
+        {
+            "id": 1074,
+            "title": "Embed shortcode article",
+            "slug": "embed-shortcode-article",
+            "url": "https://iubase.com/embed-shortcode-article/",
+            "body": "[embed]https://www.youtube.com/watch?v=abc123_XYz0[/embed]",
+        }
+    )
+
+    assert '<iframe src="https://www.youtube.com/embed/abc123_XYz0"' in article.body
+    assert "[embed]" not in article.body
+    assert "[/embed]" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_plain_twitter_url_to_clickable_link():
+    article = import_wordpress_post(
+        {
+            "id": 1076,
+            "title": "Plain social link article",
+            "slug": "plain-social-link-article",
+            "url": "https://iubase.com/plain-social-link-article/",
+            "body": (
+                "Postgame Media &nbsp; "
+                "https://twitter.com/iubase17/status/1289378072224043008?s=21"
+                " and surrounding text."
+            ),
+        }
+    )
+
+    assert (
+        '<a href="https://twitter.com/iubase17/status/1289378072224043008?s=21">'
+        "https://twitter.com/iubase17/status/1289378072224043008?s=21</a>"
+    ) in article.body
+    assert " and surrounding text." in article.body
+
+
+@pytest.mark.django_db
+def test_import_removes_wordpress_heading_classes_and_inline_styles():
+    article = import_wordpress_post(
+        {
+            "id": 1077,
+            "title": "Styled heading article",
+            "slug": "styled-heading-article",
+            "url": "https://iubase.com/styled-heading-article/",
+            "body": (
+                '<h3 class="wp-block-heading is-style-default has-light-gray-color '
+                'has-text-color has-background" style="background-color:#880000">'
+                "Jeff Mercer discusses Hogan Denny's status.</h3>"
+            ),
+        }
+    )
+
+    assert "<h3>Jeff Mercer discusses Hogan Denny's status.</h3>" in article.body
+    assert "class=\"wp-block-heading" not in article.body
+    assert "background-color" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_preserves_featured_image_from_attachment_mapping():
+    article = import_wordpress_post(
+        {
+            "id": 1078,
+            "title": "Featured image article",
+            "slug": "featured-image-article",
+            "url": "https://iubase.com/featured-image-article/",
+            "body": "Article body",
+            "featured_image_id": "9001",
+        },
+        attachments={
+            "9001": {
+                "id": "9001",
+                "title": "Featured Hoosiers",
+                "url": "http://iubase.com/wp-content/uploads/2020/01/featured.jpg",
+            }
+        },
+    )
+
+    assert article.featured_image_url == (
+        "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2020/01/featured.jpg"
+    )
 
 
 @pytest.mark.django_db
@@ -308,6 +448,7 @@ def test_iter_wordpress_posts_reads_wxr_and_skips_non_post_content(tmp_path):
             "body": "<p>Body</p>",
             "published_at": "2024-05-02 14:30:00",
             "categories": ["Blog"],
+            "featured_image_id": "",
         }
     ]
 

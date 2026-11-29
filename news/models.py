@@ -9,6 +9,7 @@ class Article(models.Model):
     wordpress_id = models.PositiveBigIntegerField(unique=True, null=True, blank=True)
     published_at = models.DateTimeField(null=True, blank=True)
     byline = models.CharField(max_length=255, blank=True)
+    featured_image_url = models.URLField(max_length=1000, blank=True)
     is_podcast_episode = models.BooleanField(default=False)
     podcast_guid = models.CharField(max_length=500, blank=True)
     podcast_audio_url = models.URLField(max_length=1000, blank=True)

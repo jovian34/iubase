@@ -168,6 +168,23 @@ def _convert_plain_youtube_urls(body):
     return iframe_pattern.sub(replace_iframe, body)
 
 
+def _convert_plain_social_urls(body):
+    pattern = re.compile(r"https?://(?:www\.)?(?:twitter\.com|x\.com)/[^\s<>\"']+", re.I)
+
+    def linkify(match):
+        previous_tag_start = body.rfind("<", 0, match.start())
+        previous_tag_end = body.rfind(">", 0, match.start())
+        if previous_tag_start > previous_tag_end:
+            return match.group(0)
+        url = match.group(0).rstrip(".,;)")
+        trailing = match.group(0)[len(url) :]
+        safe_url = html.escape(url, quote=True)
+        return f'<a href="{safe_url}">{safe_url}</a>{trailing}'
+
+    body = pattern.sub(linkify, body)
+    return re.sub(r"(?:&nbsp;|\u00a0){2,}", " ", body, flags=re.IGNORECASE)
+
+
 def _convert_wordpress_audio_shortcodes(body):
     shortcode_pattern = re.compile(r"\[audio\s+([^\]]+)\]", re.IGNORECASE)
 
@@ -196,6 +213,81 @@ def _convert_wordpress_audio_shortcodes(body):
     return re.sub(r"\s*\[/audio\]", "", body, flags=re.IGNORECASE)
 
 
+def _convert_wordpress_embed_shortcodes(body):
+    shortcode_pattern = re.compile(r"\[embed\]\s*(.*?)\s*\[/embed\]", re.I | re.S)
+
+    def replace_shortcode(match):
+        url = html.unescape(match.group(1).strip())
+        parsed = urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return match.group(0)
+        if parsed.hostname.lower() in {
+            "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"
+        }:
+            return _convert_plain_youtube_urls(url)
+        if parsed.hostname.lower() in {"twitter.com", "www.twitter.com", "x.com", "www.x.com"}:
+            return f'<a href="{html.escape(url, quote=True)}">{html.escape(url)}</a>'
+        return f'<a href="{html.escape(url, quote=True)}">{html.escape(url)}</a>'
+
+    return shortcode_pattern.sub(replace_shortcode, body)
+
+
+def _convert_wordpress_caption_shortcodes(body):
+    pattern = re.compile(r"\[caption\b([^\]]*)\](.*?)\[/caption\]", re.I | re.S)
+
+    def replace_caption(match):
+        attrs = match.group(1)
+        content = match.group(2).strip()
+        align_match = re.search(r"\balign\s*=\s*[\"']?(align(?:left|right|center|none))", attrs, re.I)
+        align_class = f" {align_match.group(1).lower()}" if align_match else ""
+        image_match = re.search(r"<img\b[^>]*>", content, re.I | re.S)
+        if not image_match:
+            return f'<figure class="wp-caption{align_class}">{content}</figure>'
+        image_end = image_match.end()
+        image_block = content[:image_end]
+        caption = content[image_end:].strip()
+        if caption.startswith("</a>"):
+            image_block += "</a>"
+            caption = caption[4:].strip()
+        result = f'<figure class="wp-caption{align_class}">{image_block}'
+        if caption:
+            result += f"<figcaption>{caption}</figcaption>"
+        return result + "</figure>"
+
+    return pattern.sub(replace_caption, body)
+
+
+def _convert_wordpress_gallery_shortcodes(body, attachments):
+    pattern = re.compile(r"\[gallery\b([^\]]*)\]", re.I)
+
+    def replace_gallery(match):
+        ids_match = re.search(r"\bids\s*=\s*[\"']?([0-9,\s]+)", match.group(1))
+        if not ids_match:
+            return match.group(0)
+        figures = []
+        for attachment_id in ids_match.group(1).split(","):
+            attachment = attachments.get(attachment_id.strip())
+            if not attachment or not attachment.get("url"):
+                continue
+            src = attachment["url"].replace(
+                WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
+            ).replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+            title = html.escape(attachment.get("title", ""), quote=True)
+            figures.append(
+                f'<figure class="wp-gallery-item"><img src="{html.escape(src, quote=True)}" '
+                f'alt="{title}" loading="lazy"></figure>'
+            )
+        if not figures:
+            return match.group(0)
+        return '<div class="wp-gallery">' + "".join(figures) + "</div>"
+
+    return pattern.sub(replace_gallery, body)
+
+
+def _strip_heading_attributes(body):
+    return re.sub(r"<(h[1-6])\b[^>]*>", r"<\1>", body, flags=re.IGNORECASE)
+
+
 def iter_wordpress_records(xml_path):
     xml_text = _wxr_with_optional_namespace_declarations(xml_path)
     for _, item in ElementTree.iterparse(
@@ -206,6 +298,17 @@ def iter_wordpress_records(xml_path):
         post_type = item.findtext("wp:post_type", namespaces=WXR_NAMESPACES)
         status = item.findtext("wp:status", namespaces=WXR_NAMESPACES)
         if post_type == "post":
+            featured_image_id = ""
+            for meta in item.iter():
+                if meta.tag.rsplit("}", 1)[-1] != "postmeta":
+                    continue
+                meta_values = {
+                    child.tag.rsplit("}", 1)[-1]: child.text or ""
+                    for child in meta
+                }
+                if meta_values.get("meta_key") == "_thumbnail_id":
+                    featured_image_id = meta_values.get("meta_value", "")
+                    break
             yield {
                 "status": status,
                 "id": int(item.findtext("wp:post_id", namespaces=WXR_NAMESPACES)),
@@ -223,8 +326,21 @@ def iter_wordpress_records(xml_path):
                     for category in item.findall("category")
                     if category.get("domain") == "category"
                 ],
+                "featured_image_id": featured_image_id,
             }
         item.clear()
+
+
+def iter_wordpress_attachments(xml_path):
+    root = parse_wxr_xml(xml_path).getroot()
+    for item in root.findall("./channel/item"):
+        if item.findtext("wp:post_type", namespaces=WXR_NAMESPACES) != "attachment":
+            continue
+        yield {
+            "id": item.findtext("wp:post_id", namespaces=WXR_NAMESPACES),
+            "title": item.findtext("title", default=""),
+            "url": item.findtext("wp:attachment_url", namespaces=WXR_NAMESPACES),
+        }
 
 
 def iter_wordpress_posts(xml_path):
@@ -233,11 +349,16 @@ def iter_wordpress_posts(xml_path):
             yield {key: value for key, value in post.items() if key != "status"}
 
 
-def import_wordpress_post(post):
+def import_wordpress_post(post, attachments=None):
     body = post["body"].replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     body = body.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    body = _convert_wordpress_embed_shortcodes(body)
     body = _convert_plain_youtube_urls(body)
+    body = _convert_plain_social_urls(body)
     body = _convert_wordpress_audio_shortcodes(body)
+    body = _convert_wordpress_caption_shortcodes(body)
+    body = _convert_wordpress_gallery_shortcodes(body, attachments or {})
+    body = _strip_heading_attributes(body)
     byline = post.get("byline", "")
     if not byline:
         byline_match = re.search(
@@ -245,6 +366,12 @@ def import_wordpress_post(post):
         )
         if byline_match:
             byline = html.unescape(byline_match.group(1)).split("•", 1)[0].strip()
+    featured_image_url = ""
+    featured_image = (attachments or {}).get(str(post.get("featured_image_id", "")))
+    if featured_image and featured_image.get("url"):
+        featured_image_url = featured_image["url"].replace(
+            WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
+        ).replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     published_at = post.get("published_at")
     if isinstance(published_at, str):
         published_at = parse_datetime(published_at)
@@ -259,6 +386,7 @@ def import_wordpress_post(post):
             "wordpress_url": post["url"],
             "published_at": published_at,
             "byline": byline,
+            "featured_image_url": featured_image_url,
         },
     )
     article.categories.set(
@@ -274,13 +402,14 @@ def import_wordpress_post(post):
 
 def import_wordpress_export(xml_path):
     results = {"created": 0, "updated": 0, "skipped": 0}
+    attachments = {item["id"]: item for item in iter_wordpress_attachments(xml_path)}
     for post in iter_wordpress_records(xml_path):
         if post["status"] != "publish":
             results["skipped"] += 1
             continue
         post.pop("status")
         existing_article = Article.objects.filter(wordpress_id=post["id"]).first()
-        import_wordpress_post(post)
+        import_wordpress_post(post, attachments=attachments)
         results["updated" if existing_article else "created"] += 1
     return results
 

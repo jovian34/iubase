@@ -61,6 +61,22 @@ def test_legacy_wordpress_permalink_resolves_to_matching_article(client):
 
 
 @pytest.mark.django_db
+def test_article_detail_renders_featured_image(client):
+    Article.objects.create(
+        title="Article with featured image",
+        slug="article-with-featured-image",
+        body="Article body",
+        wordpress_url="https://iubase.com/article-with-featured-image/",
+        featured_image_url="https://cdn.example/featured.jpg",
+    )
+
+    response = client.get("/article-with-featured-image/")
+
+    assert response.status_code == 200
+    assert '<img class="article-featured-image" src="https://cdn.example/featured.jpg"' in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_legacy_wordpress_post_id_redirects_to_article_slug(client):
     article = Article.objects.create(
         title="A post with a legacy numeric URL",

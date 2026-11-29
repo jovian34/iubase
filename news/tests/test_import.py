@@ -4,6 +4,7 @@ from news.models import Article
 from news.services.import_wordpress import import_wordpress_post
 from news.services.import_wordpress import (
     import_wordpress_export,
+    import_tablepress_export,
     import_podcast_feed,
     iter_wordpress_posts,
 )
@@ -139,6 +140,45 @@ def test_import_stops_byline_before_bullet_separator():
     )
 
     assert article.byline == "Carl James"
+
+
+@pytest.mark.django_db
+def test_import_converts_plain_youtube_url_to_clickable_link():
+    article = import_wordpress_post(
+        {
+            "id": 1064,
+            "title": "YouTube link article",
+            "slug": "youtube-link-article",
+            "url": "https://iubase.com/youtube-link-article/",
+            "body": (
+                '<p>Watch this: https://www.youtube.com/watch?v=abc123_XYz0</p>'
+                '<p>More info: https://example.com/story</p>'
+            ),
+        }
+    )
+
+    assert '<a href="https://www.youtube.com/watch?v=abc123_XYz0">' in article.body
+    assert "<iframe" not in article.body
+    assert "https://example.com/story" in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_existing_youtube_iframe_to_clickable_link():
+    article = import_wordpress_post(
+        {
+            "id": 1065,
+            "title": "YouTube iframe article",
+            "slug": "youtube-iframe-article",
+            "url": "https://iubase.com/youtube-iframe-article/",
+            "body": (
+                '<p>Watch the clip:</p><iframe src="https://www.youtube.com/embed/abc123_XYz0?rel=0" '
+                'title="YouTube video"></iframe>'
+            ),
+        }
+    )
+
+    assert '<a href="https://www.youtube.com/watch?v=abc123_XYz0">' in article.body
+    assert "<iframe" not in article.body
 
 
 @pytest.mark.django_db
@@ -288,3 +328,99 @@ def test_import_podcast_feed_attaches_enclosure_metadata_to_matching_article(tmp
     )
     assert article.podcast_audio_length == 123456
     assert article.podcast_duration == "12:34"
+
+
+@pytest.mark.django_db
+def test_tablepress_export_import_maps_shortcode_to_rendered_table(tmp_path):
+    article = import_wordpress_post(
+        {
+            "id": 1066,
+            "title": "Table article",
+            "slug": "table-article",
+            "url": "https://iubase.com/table-article/",
+            "body": "<p>Records:</p><p>[table id=9 /]</p>",
+        }
+    )
+    export = tmp_path / "tables.xml"
+    export.write_text(
+        """<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <itunes:author>Podcast metadata prefix</itunes:author>
+  <item><title>Schedule</title><content:encoded><![CDATA[[["Date","Opponent"],["4/1","Ohio State"]]]]></content:encoded>
+    <wp:post_type>tablepress_table</wp:post_type>
+    <wp:postmeta><wp:meta_key>_tablepress_export_table_id</wp:meta_key>
+      <wp:meta_value>9</wp:meta_value></wp:postmeta>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    import_tablepress_export(export)
+    article.refresh_from_db()
+
+    assert "<table" in article.body
+    assert "Ohio State" in article.body
+    assert "[table id=9 /]" not in article.body
+
+
+@pytest.mark.django_db
+def test_tablepress_cell_renders_image_markup_and_discards_comments(tmp_path):
+    article = import_wordpress_post(
+        {
+            "id": 1068,
+            "title": "Table image article",
+            "slug": "table-image-article",
+            "url": "https://iubase.com/table-image-article/",
+            "body": "[table id=10 /]",
+        }
+    )
+    export = tmp_path / "tables.xml"
+    export.write_text(
+        r"""<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <item><content:encoded><![CDATA[[["Team","Logo"],["IU","<!-- logo -->&lt;img src=\"https://example.com/iu.png\" alt=\"IU\"&gt;"]]]]></content:encoded>
+    <wp:postmeta><wp:meta_key>_tablepress_export_table_id</wp:meta_key>
+      <wp:meta_value>10</wp:meta_value></wp:postmeta>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    import_tablepress_export(export)
+    article.refresh_from_db()
+
+    assert '<img src="https://example.com/iu.png" alt="IU">' in article.body
+    assert "&lt;img" not in article.body
+    assert "<!-- logo -->" not in article.body
+
+
+@pytest.mark.django_db
+def test_tablepress_cell_preserves_simple_image_border_style(tmp_path):
+    article = import_wordpress_post(
+        {
+            "id": 1069,
+            "title": "Table styled image article",
+            "slug": "table-styled-image-article",
+            "url": "https://iubase.com/table-styled-image-article/",
+            "body": "[table id=11 /]",
+        }
+    )
+    export = tmp_path / "tables.xml"
+    export.write_text(
+        r"""<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <item><content:encoded><![CDATA[[["Logo"],["&lt;img src=\"https://example.com/iu.png\" style=\"border: 5px solid green\"&gt;"]]]]></content:encoded>
+    <wp:postmeta><wp:meta_key>_tablepress_export_table_id</wp:meta_key>
+      <wp:meta_value>11</wp:meta_value></wp:postmeta>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    import_tablepress_export(export)
+    article.refresh_from_db()
+
+    assert 'style="border: 5px solid green"' in article.body

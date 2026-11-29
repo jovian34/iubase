@@ -1,7 +1,10 @@
 import io
 import html
+import json
 import re
 from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import parse_qs, urlparse
 from django.conf import settings
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -29,6 +32,60 @@ OPTIONAL_WXR_NAMESPACES = {
 }
 
 
+class _SafeTableCellParser(HTMLParser):
+    allowed_tags = {"a", "b", "br", "em", "i", "img", "strong"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in self.allowed_tags:
+            return
+        safe_attrs = []
+        for name, value in attrs:
+            if name == "style" and tag == "img":
+                border = re.fullmatch(
+                    r"\s*border\s*:\s*(\d{1,2}px)\s+(solid|dashed|dotted)\s+"
+                    r"(#[0-9a-fA-F]{3,6}|[a-zA-Z]+)\s*;?\s*",
+                    value or "",
+                )
+                named_colors = {
+                    "black", "white", "red", "green", "blue", "aqua", "orange",
+                    "yellow", "gray", "grey", "purple", "maroon", "navy",
+                }
+                color = border.group(3).lower() if border else ""
+                valid_color = color in named_colors or bool(
+                    re.fullmatch(r"#[0-9a-f]{3}(?:[0-9a-f]{3})?", color)
+                )
+                if border and int(border.group(1)[:-2]) <= 10 and valid_color:
+                    safe_attrs.append(
+                        f' style="border: {border.group(1)} {border.group(2)} {color}"'
+                    )
+                continue
+            if name not in {"alt", "href", "src", "title", "width", "height"}:
+                continue
+            if name in {"src", "href"} and not value.startswith(("https://", "http://")):
+                continue
+            safe_attrs.append(f' {name}="{html.escape(value, quote=True)}"')
+        self.parts.append(f"<{tag}{''.join(safe_attrs)}>")
+
+    def handle_endtag(self, tag):
+        if tag in self.allowed_tags and tag != "br" and tag != "img":
+            self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        self.parts.append(html.escape(data))
+
+
+def _safe_table_cell_html(value):
+    parser = _SafeTableCellParser()
+    value = str(value).replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    value = value.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    parser.feed(html.unescape(value))
+    return "".join(parser.parts)
+
+
 def _wxr_with_optional_namespace_declarations(xml_path):
     xml_text = Path(xml_path).read_text(encoding="utf-8")
     root_start = re.search(r"<rss\b[^>]*>", xml_text, flags=re.DOTALL)
@@ -46,6 +103,57 @@ def _wxr_with_optional_namespace_declarations(xml_path):
             + xml_text[root_start.end() - 1 :]
         )
     return xml_text
+
+
+def parse_wxr_xml(xml_path):
+    return ElementTree.parse(io.StringIO(_wxr_with_optional_namespace_declarations(xml_path)))
+
+
+def _youtube_watch_url(url):
+    url = url.group(0) if hasattr(url, "group") else url
+    url = url.rstrip(".,;)")
+    parsed = urlparse(url)
+    if parsed.hostname in {"youtu.be", "www.youtu.be"}:
+        video_id = parsed.path.strip("/").split("/")[0]
+    elif parsed.hostname in {"youtube.com", "www.youtube.com", "m.youtube.com"}:
+        if parsed.path == "/watch":
+            video_id = parse_qs(parsed.query).get("v", [""])[0]
+        elif parsed.path.startswith("/shorts/") or parsed.path.startswith("/embed/"):
+            video_id = parsed.path.split("/")[2]
+        else:
+            return url
+    else:
+        return None
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id):
+        return None
+    return f"https://www.youtube.com/watch?v={video_id}"
+
+
+def _convert_plain_youtube_urls(body):
+    def convert(match):
+        previous_tag_start = body.rfind("<", 0, match.start())
+        previous_tag_end = body.rfind(">", 0, match.start())
+        if previous_tag_start > previous_tag_end:
+            return match.group(0)
+        original_url = match.group(0).rstrip(".,;)")
+        watch_url = _youtube_watch_url(match.group(0))
+        if not watch_url:
+            return match.group(0)
+        trailing = match.group(0)[len(original_url) :]
+        return f'<a href="{watch_url}">{watch_url}</a>{trailing}'
+
+    body = re.sub(
+        r"https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s<>\"']+",
+        convert,
+        body,
+    )
+    iframe_pattern = re.compile(r'<iframe\b[^>]*\bsrc=["\']([^"\']+)["\'][^>]*>.*?</iframe>', re.I | re.S)
+
+    def replace_iframe(match):
+        watch_url = _youtube_watch_url(match.group(1))
+        return f'<a href="{watch_url}">{watch_url}</a>' if watch_url else match.group(0)
+
+    return iframe_pattern.sub(replace_iframe, body)
 
 
 def iter_wordpress_records(xml_path):
@@ -88,6 +196,7 @@ def iter_wordpress_posts(xml_path):
 def import_wordpress_post(post):
     body = post["body"].replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     body = body.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    body = _convert_plain_youtube_urls(body)
     byline = post.get("byline", "")
     if not byline:
         byline_match = re.search(
@@ -168,4 +277,62 @@ def import_podcast_feed(xml_path):
             "podcast_duration",
         ])
         imported += 1
+    return imported
+
+
+def import_tablepress_export(xml_path):
+    imported = 0
+    root = parse_wxr_xml(xml_path).getroot()
+    for item in root.findall("./channel/item"):
+        table_id = None
+        for meta in item.iter():
+            if meta.tag.rsplit("}", 1)[-1] != "postmeta":
+                continue
+            values = {
+                child.tag.rsplit("}", 1)[-1]: child.text or ""
+                for child in meta
+            }
+            if values.get("meta_key") == "_tablepress_export_table_id":
+                table_id = values.get("meta_value")
+                break
+        if not table_id:
+            continue
+        raw = next(
+            (
+                child.text or ""
+                for child in item
+                if child.tag.rsplit("}", 1)[-1] == "encoded"
+            ),
+            "",
+        )
+        try:
+            rows = json.loads(raw)
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if not isinstance(rows, list):
+            continue
+        rendered = ["<table class=\"imported-tablepress-table\"><tbody>"]
+        for row_index, row in enumerate(rows):
+            if not isinstance(row, list):
+                continue
+            cell_tag = "th" if row_index == 0 else "td"
+            rendered.append("<tr>")
+            rendered.extend(
+                f"<{cell_tag}>{_safe_table_cell_html(cell)}</{cell_tag}>"
+                for cell in row
+            )
+            rendered.append("</tr>")
+        rendered.append("</tbody></table>")
+        table_html = "".join(rendered)
+        shortcode = re.compile(
+            rf"\[table\s+id\s*=\s*[\"']?{re.escape(str(table_id))}[\"']?\s*/?\]",
+            flags=re.IGNORECASE,
+        )
+        updated = 0
+        for article in Article.objects.all().only("id", "body").iterator():
+            updated_body = shortcode.sub(table_html, article.body)
+            if updated_body != article.body:
+                Article.objects.filter(pk=article.pk).update(body=updated_body)
+                updated += 1
+        imported += 1 if updated else 0
     return imported

@@ -119,3 +119,39 @@ def test_import_wordpress_command_dry_run_validates_podcast_feed_without_writing
     assert "1 post would be imported" in output
     assert "Podcast feed import would be performed" in output
     assert Article.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_import_wordpress_command_imports_tablepress_export(tmp_path, capsys):
+    article = Article.objects.create(
+        title="Table command article",
+        slug="table-command-article",
+        body="<p>[table id=12 /]</p>",
+        wordpress_url="https://iubase.com/table-command-article/",
+        wordpress_id=6012,
+    )
+    export = tmp_path / "posts.xml"
+    export.write_text(
+        """<?xml version="1.0"?><rss xmlns:wp="http://wordpress.org/export/1.2/">
+<channel></channel></rss>""",
+        encoding="utf-8",
+    )
+    tables = tmp_path / "tables.xml"
+    tables.write_text(
+        """<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <item><content:encoded><![CDATA[[["Name"],["IU"]]]]></content:encoded>
+    <wp:postmeta><wp:meta_key>_tablepress_export_table_id</wp:meta_key>
+      <wp:meta_value>12</wp:meta_value></wp:postmeta>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    call_command("import_wordpress", str(export), tablepress_export=str(tables))
+
+    article.refresh_from_db()
+    assert "<table" in article.body
+    assert "IU" in article.body
+    assert "TablePress tables: 1 imported" in capsys.readouterr().out

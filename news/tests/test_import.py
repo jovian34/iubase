@@ -143,7 +143,7 @@ def test_import_stops_byline_before_bullet_separator():
 
 
 @pytest.mark.django_db
-def test_import_converts_plain_youtube_url_to_clickable_link():
+def test_import_converts_plain_youtube_url_to_embed():
     article = import_wordpress_post(
         {
             "id": 1064,
@@ -157,13 +157,13 @@ def test_import_converts_plain_youtube_url_to_clickable_link():
         }
     )
 
-    assert '<a href="https://www.youtube.com/watch?v=abc123_XYz0">' in article.body
-    assert "<iframe" not in article.body
+    assert '<iframe src="https://www.youtube.com/embed/abc123_XYz0"' in article.body
+    assert 'referrerpolicy="strict-origin-when-cross-origin"' in article.body
     assert "https://example.com/story" in article.body
 
 
 @pytest.mark.django_db
-def test_import_converts_existing_youtube_iframe_to_clickable_link():
+def test_import_converts_existing_youtube_iframe_to_embed_with_referrer_policy():
     article = import_wordpress_post(
         {
             "id": 1065,
@@ -177,8 +177,83 @@ def test_import_converts_existing_youtube_iframe_to_clickable_link():
         }
     )
 
-    assert '<a href="https://www.youtube.com/watch?v=abc123_XYz0">' in article.body
-    assert "<iframe" not in article.body
+    assert '<iframe src="https://www.youtube.com/embed/abc123_XYz0"' in article.body
+    assert 'referrerpolicy="strict-origin-when-cross-origin"' in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_youtube_url_to_iframe_with_referrer_policy():
+    article = import_wordpress_post(
+        {
+            "id": 1070,
+            "title": "YouTube embed policy article",
+            "slug": "youtube-embed-policy-article",
+            "url": "https://iubase.com/youtube-embed-policy-article/",
+            "body": "<p>https://youtu.be/abc123_XYz0</p>",
+        }
+    )
+
+    assert '<iframe src="https://www.youtube.com/embed/abc123_XYz0"' in article.body
+    assert 'referrerpolicy="strict-origin-when-cross-origin"' in article.body
+    assert "<a href=" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_existing_youtube_iframe_with_referrer_policy():
+    article = import_wordpress_post(
+        {
+            "id": 1071,
+            "title": "Existing YouTube embed policy article",
+            "slug": "existing-youtube-embed-policy-article",
+            "url": "https://iubase.com/existing-youtube-embed-policy-article/",
+            "body": '<iframe src="https://www.youtube.com/embed/abc123_XYz0?rel=0"></iframe>',
+        }
+    )
+
+    assert '<iframe src="https://www.youtube.com/embed/abc123_XYz0"' in article.body
+    assert 'referrerpolicy="strict-origin-when-cross-origin"' in article.body
+    assert "<a href=" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_wordpress_audio_shortcode_to_native_player():
+    article = import_wordpress_post(
+        {
+            "id": 1072,
+            "title": "Audio shortcode article",
+            "slug": "audio-shortcode-article",
+            "url": "https://iubase.com/audio-shortcode-article/",
+            "body": (
+                '[audio mp3="http://iubase.com/wp-content/uploads/2018/02/episode.mp3"]'
+            ),
+        }
+    )
+
+    assert "<audio controls" in article.body
+    assert (
+        "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2018/02/episode.mp3"
+        in article.body
+    )
+    assert "[audio" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_removes_closing_audio_shortcode_after_native_player():
+    article = import_wordpress_post(
+        {
+            "id": 1073,
+            "title": "Paired audio shortcode article",
+            "slug": "paired-audio-shortcode-article",
+            "url": "https://iubase.com/paired-audio-shortcode-article/",
+            "body": (
+                '[audio mp3="http://iubase.com/wp-content/uploads/2018/02/episode.mp3"]'
+                "[/audio]"
+            ),
+        }
+    )
+
+    assert "<audio controls" in article.body
+    assert "[/audio]" not in article.body
 
 
 @pytest.mark.django_db

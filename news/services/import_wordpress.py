@@ -2,6 +2,7 @@ import io
 import html
 import json
 import re
+import shlex
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlparse
@@ -129,6 +130,17 @@ def _youtube_watch_url(url):
     return f"https://www.youtube.com/watch?v={video_id}"
 
 
+def _youtube_embed_markup(watch_url):
+    video_id = parse_qs(urlparse(watch_url).query).get("v", [""])[0]
+    return (
+        f'<iframe src="https://www.youtube.com/embed/{video_id}" '
+        'title="YouTube video" loading="lazy" '
+        'referrerpolicy="strict-origin-when-cross-origin" '
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+        'allowfullscreen></iframe>'
+    )
+
+
 def _convert_plain_youtube_urls(body):
     def convert(match):
         previous_tag_start = body.rfind("<", 0, match.start())
@@ -140,7 +152,7 @@ def _convert_plain_youtube_urls(body):
         if not watch_url:
             return match.group(0)
         trailing = match.group(0)[len(original_url) :]
-        return f'<a href="{watch_url}">{watch_url}</a>{trailing}'
+        return f"{_youtube_embed_markup(watch_url)}{trailing}"
 
     body = re.sub(
         r"https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s<>\"']+",
@@ -151,9 +163,37 @@ def _convert_plain_youtube_urls(body):
 
     def replace_iframe(match):
         watch_url = _youtube_watch_url(match.group(1))
-        return f'<a href="{watch_url}">{watch_url}</a>' if watch_url else match.group(0)
+        return _youtube_embed_markup(watch_url) if watch_url else match.group(0)
 
     return iframe_pattern.sub(replace_iframe, body)
+
+
+def _convert_wordpress_audio_shortcodes(body):
+    shortcode_pattern = re.compile(r"\[audio\s+([^\]]+)\]", re.IGNORECASE)
+
+    def replace_shortcode(match):
+        attrs = {}
+        for token in shlex.split(match.group(1)):
+            if "=" in token:
+                name, value = token.split("=", 1)
+                attrs[name] = value
+        audio_url = attrs.get("mp3") or attrs.get("src")
+        if not audio_url:
+            return match.group(0)
+        audio_url = audio_url.replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+        audio_url = audio_url.replace(
+            WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
+        )
+        if urlparse(audio_url).scheme != "https":
+            return match.group(0)
+        escaped_url = html.escape(audio_url, quote=True)
+        return (
+            f'<audio controls preload="none" src="{escaped_url}">'
+            f'<a href="{escaped_url}">Download audio</a></audio>'
+        )
+
+    body = shortcode_pattern.sub(replace_shortcode, body)
+    return re.sub(r"\s*\[/audio\]", "", body, flags=re.IGNORECASE)
 
 
 def iter_wordpress_records(xml_path):
@@ -197,6 +237,7 @@ def import_wordpress_post(post):
     body = post["body"].replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     body = body.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     body = _convert_plain_youtube_urls(body)
+    body = _convert_wordpress_audio_shortcodes(body)
     byline = post.get("byline", "")
     if not byline:
         byline_match = re.search(

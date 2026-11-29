@@ -3,6 +3,8 @@ import os
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import base
+from wagtail.admin import urls as wagtailadmin_urls
+from wagtail.documents import urls as wagtaildocs_urls
 
 from django_project import views
 
@@ -20,6 +22,8 @@ urlpatterns = [
     path("conference/", include("conference.urls"), name="conference"),
     path("live_game_blog/", include("live_game_blog.urls"), name="live_game_blog"),
     path("player_tracking/", include("player_tracking.urls"), name="player_tracking"),
+    path("cms/", include(wagtailadmin_urls)),
+    path("documents/", include(wagtaildocs_urls)),
     path(f"{os.getenv('ADMIN_WORD')}/", admin.site.urls),
     path("", include("news.urls")),
 ]

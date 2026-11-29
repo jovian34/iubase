@@ -27,3 +27,6 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+
+from news.models_wagtail import ArticlePage  # noqa: E402,F401

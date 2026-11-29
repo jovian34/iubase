@@ -25,6 +25,7 @@ dependencies = [
     "requests>=2.34.2",
     "sqlparse==0.6.1",
     "typing-extensions==4.16.0",
+    "wagtail==8.1",
 ]
 
 [tool.uv]

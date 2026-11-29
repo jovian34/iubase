@@ -1,7 +1,10 @@
 import pytest
+from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command, CommandError
+from wagtail.models import Page
 
 from news.models import Article
+from news.models_wagtail import ArticlePage
 
 
 @pytest.mark.django_db
@@ -119,6 +122,43 @@ def test_import_wordpress_command_dry_run_validates_podcast_feed_without_writing
     assert "1 post would be imported" in output
     assert "Podcast feed import would be performed" in output
     assert Article.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_sync_news_to_wagtail_command_dry_run_reports_without_creating_pages(
+    tmp_path, capsys
+):
+    Article.objects.create(
+        title="Wagtail dry run article",
+        slug="wagtail-dry-run-article",
+        body="Article body",
+        wordpress_url="https://iubase.com/wagtail-dry-run-article/",
+        wordpress_id=9001,
+    )
+
+    call_command("sync_news_to_wagtail", dry_run=True)
+
+    assert ArticlePage.objects.count() == 0
+    assert "1 article would be synced" in capsys.readouterr().out
+
+
+@pytest.mark.django_db
+def test_sync_news_to_wagtail_command_grants_lgb_editor_page_access():
+    group = Group.objects.create(name="Existing Live Game Editors")
+    group.permissions.add(
+        Permission.objects.get(
+            content_type__app_label="live_game_blog",
+            codename="add_blogentry",
+        )
+    )
+
+    call_command("sync_news_to_wagtail")
+
+    root_page = Page.get_first_root_node()
+    assert group.permissions.filter(codename="access_admin").exists()
+    assert root_page.group_permissions.filter(
+        group=group, permission__codename="add_page"
+    ).exists()
 
 
 @pytest.mark.django_db

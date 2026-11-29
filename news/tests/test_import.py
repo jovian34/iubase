@@ -69,6 +69,79 @@ def test_import_wordpress_post_accepts_long_legacy_slug():
 
 
 @pytest.mark.django_db
+def test_import_wordpress_post_rewrites_http_and_https_upload_urls():
+    article = import_wordpress_post(
+        {
+            "id": 1060,
+            "title": "Mixed scheme media article",
+            "slug": "mixed-scheme-media-article",
+            "url": "https://iubase.com/mixed-scheme-media-article/",
+            "body": (
+                '<img src="http://iubase.com/wp-content/uploads/a.jpg">'
+                '<img src="https://iubase.com/wp-content/uploads/b.jpg">'
+            ),
+        }
+    )
+
+    assert "http://iubase.com/wp-content/uploads/" not in article.body
+    assert article.body.count(
+        "https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/"
+    ) == 2
+
+
+@pytest.mark.django_db
+def test_import_extracts_leading_wordpress_byline_from_heading():
+    article = import_wordpress_post(
+        {
+            "id": 1061,
+            "title": "Byline article",
+            "slug": "byline-article",
+            "url": "https://iubase.com/byline-article/",
+            "body": (
+                '<h3>Story summary</h3>'
+                '<h6>By Carl James <a href="https://x.com/jovian34">@jovian34</a> '
+                "August 19th, 2026</h6><p>Story text</p>"
+            ),
+        }
+    )
+
+    assert article.byline == "Carl James"
+
+
+@pytest.mark.django_db
+def test_import_does_not_treat_photo_credit_as_article_byline():
+    article = import_wordpress_post(
+        {
+            "id": 1062,
+            "title": "Photo credit article",
+            "slug": "photo-credit-article",
+            "url": "https://iubase.com/photo-credit-article/",
+            "body": '<p>Opening story text.</p><figcaption>Photo by Lisa Bradley</figcaption>',
+        }
+    )
+
+    assert article.byline == ""
+
+
+@pytest.mark.django_db
+def test_import_stops_byline_before_bullet_separator():
+    article = import_wordpress_post(
+        {
+            "id": 1063,
+            "title": "Byline with separator",
+            "slug": "byline-with-separator",
+            "url": "https://iubase.com/byline-with-separator/",
+            "body": (
+                "<h3>By Carl James •&nbsp; "
+                '<a href="https://x.com/jovian34">@jovian34</a> July 1, 2026</h3>'
+            ),
+        }
+    )
+
+    assert article.byline == "Carl James"
+
+
+@pytest.mark.django_db
 def test_import_wordpress_post_preserves_publication_date_and_categories():
     article = import_wordpress_post(
         {

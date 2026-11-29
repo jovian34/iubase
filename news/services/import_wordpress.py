@@ -1,4 +1,5 @@
 import io
+import html
 import re
 from pathlib import Path
 from django.conf import settings
@@ -11,6 +12,7 @@ from news.models import Article, Category
 
 
 WORDPRESS_UPLOADS_PREFIX = "https://iubase.com/wp-content/uploads/"
+WORDPRESS_HTTP_UPLOADS_PREFIX = "http://iubase.com/wp-content/uploads/"
 SPACES_UPLOADS_PREFIX = (
     f"{getattr(settings, 'WORDPRESS_MEDIA_BASE_URL', 'https://adrastea.tor1.cdn.digitaloceanspaces.com')}"
     "/wp-content/uploads/"
@@ -85,6 +87,14 @@ def iter_wordpress_posts(xml_path):
 
 def import_wordpress_post(post):
     body = post["body"].replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    body = body.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    byline = post.get("byline", "")
+    if not byline:
+        byline_match = re.search(
+            r"<h[1-6]\b[^>]*>\s*By\s+([^<]+)", body, flags=re.IGNORECASE
+        )
+        if byline_match:
+            byline = html.unescape(byline_match.group(1)).split("•", 1)[0].strip()
     published_at = post.get("published_at")
     if isinstance(published_at, str):
         published_at = parse_datetime(published_at)
@@ -98,7 +108,7 @@ def import_wordpress_post(post):
             "body": body,
             "wordpress_url": post["url"],
             "published_at": published_at,
-            "byline": post.get("byline", ""),
+            "byline": byline,
         },
     )
     article.categories.set(
@@ -137,6 +147,9 @@ def import_podcast_feed(xml_path):
             continue
         audio_url = enclosure.get("url", "").replace(
             WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
+        )
+        audio_url = audio_url.replace(
+            WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX
         )
         guid = item.findtext("guid", "")
         duration = item.findtext("itunes:duration", namespaces={

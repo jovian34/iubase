@@ -8,6 +8,8 @@ from wagtail.documents import urls as wagtaildocs_urls
 
 from django_project import views
 
+WAGTAIL_ADMIN_WORD = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
+
 urlpatterns = [
     path("", views.index, name="index"),
     path("about/", views.about, name="about"),
@@ -23,7 +25,7 @@ urlpatterns = [
     path("conference/", include("conference.urls"), name="conference"),
     path("live_game_blog/", include("live_game_blog.urls"), name="live_game_blog"),
     path("player_tracking/", include("player_tracking.urls"), name="player_tracking"),
-    path("cms/", include(wagtailadmin_urls)),
+    path(f"{WAGTAIL_ADMIN_WORD}/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path(f"{os.getenv('ADMIN_WORD')}/", admin.site.urls),
     path("", include("news.urls")),

@@ -1,3 +1,4 @@
+import os
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -175,6 +176,14 @@ def test_wagtail_admin_route_is_exposed(admin_client):
     assert response.status_code == 200
 
 
+def test_wagtail_admin_uses_environment_configured_path(admin_client):
+    admin_path = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/")
+
+    response = admin_client.get(f"/{admin_path}/")
+
+    assert response.status_code == 200
+
+
 @pytest.mark.django_db
 def test_public_article_route_serves_live_wagtail_page(client):
     article = Article.objects.create(
@@ -285,7 +294,8 @@ def test_wagtail_admin_can_edit_imported_body_with_unclosed_br_tag(admin_client)
     )
     page = sync_article_to_wagtail(article)
 
-    response = admin_client.get(f"/cms/pages/{page.pk}/edit/")
+    admin_path = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
+    response = admin_client.get(f"/{admin_path}/pages/{page.pk}/edit/")
 
     assert response.status_code == 200
     assert ArticlePage.objects.get(pk=page.pk).body == (

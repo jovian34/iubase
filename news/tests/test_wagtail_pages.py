@@ -1,9 +1,14 @@
+from datetime import datetime
+from types import SimpleNamespace
+from unittest.mock import patch
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.utils import timezone
 from django.urls import reverse
-from wagtail.models import Page
+from wagtail.images import get_image_model
+from wagtail.models import Collection, Page, Site
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
@@ -61,6 +66,92 @@ def test_sync_imported_article_into_wagtail_tree_is_repeatable():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "audio_heading",
+    ["<h3>Audio:</h3>", "<p><strong>Audio:&nbsp;</strong></p>"],
+)
+def test_sync_inserts_podcast_player_after_audio_heading(audio_heading):
+    audio_url = "https://cdn.example/new-episode.mp3"
+    article = Article.objects.create(
+        title="New podcast episode",
+        slug="new-podcast-episode",
+        body=f"<p>Episode notes.</p>{audio_heading}",
+        wordpress_url="https://iubase.com/new-podcast-episode/",
+        wordpress_id=8020,
+        published_at=timezone.now(),
+        is_podcast_episode=True,
+        podcast_audio_url=audio_url,
+    )
+
+    page = sync_article_to_wagtail(article)
+
+    expected_player = (
+        f'<audio controls preload="none" src="{audio_url}">'
+        f'<a href="{audio_url}">Download audio</a></audio>'
+    )
+    assert page.body == f"<p>Episode notes.</p>{audio_heading}{expected_player}"
+
+
+@pytest.mark.django_db
+def test_sync_does_not_insert_podcast_player_for_non_episode_with_audio_heading():
+    article = Article.objects.create(
+        title="Article with an audio heading",
+        slug="article-with-audio-heading",
+        body="<p>Audio:</p>",
+        wordpress_url="https://iubase.com/article-with-audio-heading/",
+        wordpress_id=8021,
+        published_at=timezone.now(),
+        podcast_audio_url="https://cdn.example/other-audio.mp3",
+    )
+
+    page = sync_article_to_wagtail(article)
+
+    assert page.body == article.body
+
+
+@pytest.mark.django_db
+def test_sync_places_new_articles_under_the_default_wagtail_site_root():
+    article = Article.objects.create(
+        title="Article under the site root",
+        slug="article-under-site-root",
+        body="Article body",
+        wordpress_url="https://iubase.com/article-under-site-root/",
+        wordpress_id=8010,
+        published_at=timezone.now(),
+    )
+
+    page = sync_article_to_wagtail(article)
+
+    site = Site.objects.get(is_default_site=True)
+    assert page.get_parent().pk == site.root_page_id
+
+
+@pytest.mark.django_db
+def test_sync_moves_existing_articles_under_the_default_wagtail_site_root():
+    article = Article.objects.create(
+        title="Previously misplaced article",
+        slug="previously-misplaced-article",
+        body="Article body",
+        wordpress_url="https://iubase.com/previously-misplaced-article/",
+        wordpress_id=8011,
+        published_at=timezone.now(),
+    )
+    misplaced_page = Page.get_first_root_node().add_child(
+        instance=ArticlePage(
+            title=article.title,
+            slug=article.slug,
+            wordpress_id=article.wordpress_id,
+        )
+    )
+
+    page = sync_article_to_wagtail(article)
+
+    site = Site.objects.get(is_default_site=True)
+    assert page.pk == misplaced_page.pk
+    assert page.get_parent().pk == site.root_page_id
+
+
+@pytest.mark.django_db
 def test_wagtail_sync_normalizes_percent_encoded_legacy_slug():
     legacy_slug = "hoosier-baseball-in-the-news-%e2%80%a2-1-24-19"
     article = Article.objects.create(
@@ -102,6 +193,105 @@ def test_public_article_route_serves_live_wagtail_page(client):
 
     assert response.status_code == 200
     assert b"Wagtail body" in response.content
+
+
+@pytest.mark.django_db
+def test_public_article_renders_byline_and_date_on_one_line(client):
+    article = Article.objects.create(
+        title="Article with inline metadata",
+        slug="article-with-inline-metadata",
+        body="<p>Article body</p>",
+        wordpress_url="https://iubase.com/article-with-inline-metadata/",
+        wordpress_id=8022,
+        published_at=timezone.make_aware(datetime(2026, 3, 25, 12, 0)),
+        byline="Carl James",
+    )
+    page = sync_article_to_wagtail(article)
+
+    response = client.get(f"/{page.slug}/")
+
+    assert response.status_code == 200
+    assert (
+        '<p class="article-meta">By Carl James '
+        '<span aria-hidden="true">•</span> March 25, 2026</p>'
+        in response.content.decode()
+    )
+
+
+@pytest.mark.django_db
+def test_news_index_lists_articles_created_directly_in_wagtail(client):
+    page = Page.get_first_root_node().add_child(
+        instance=ArticlePage(
+            title="Wagtail authored article",
+            slug="wagtail-authored-article",
+            body="<p>Written in Wagtail</p>",
+            published_at=timezone.now(),
+        )
+    )
+    page.save_revision().publish()
+
+    response = client.get(reverse("news:index"))
+
+    assert response.status_code == 200
+    assert b"Wagtail authored article" in response.content
+    assert b'href="/wagtail-authored-article/"' in response.content
+
+
+@pytest.mark.django_db
+def test_public_wagtail_article_renders_inline_image_embeds(client):
+    image_model = get_image_model()
+    image = image_model.objects.create(
+        title="Inline article image",
+        file="original_images/inline-article-image.jpg",
+        width=640,
+        height=480,
+        collection=Collection.get_first_root_node(),
+    )
+    rendition = SimpleNamespace(
+        img_tag=lambda *args, **kwargs: (
+            '<img src="https://cdn.example/inline-rendition.jpg">'
+        )
+    )
+    page = Page.get_first_root_node().get_children().first().add_child(
+        instance=ArticlePage(
+            title="Article with inline image",
+            slug="article-with-inline-image",
+            body=(
+                f'<p>Before image</p><embed embedtype="image" id="{image.pk}" '
+                'alt="Inline article image" format="fullwidth" />'
+            ),
+            published_at=timezone.now(),
+        )
+    )
+    page.save_revision().publish()
+
+    with patch.object(image_model, "get_rendition", return_value=rendition):
+        response = client.get("/article-with-inline-image/")
+
+    assert response.status_code == 200
+    assert b'<img src="https://cdn.example/inline-rendition.jpg">' in response.content
+    assert b"<embed" not in response.content
+
+
+@pytest.mark.django_db
+def test_wagtail_admin_can_edit_imported_body_with_unclosed_br_tag(admin_client):
+    article = Article.objects.create(
+        title="Imported article with a line break",
+        slug="imported-article-with-line-break",
+        body="<p>First line<br>Second line</p><p>Next paragraph</p>",
+        wordpress_url="https://iubase.com/imported-article-with-line-break/",
+        wordpress_id=8012,
+        published_at=timezone.now(),
+    )
+    page = sync_article_to_wagtail(article)
+
+    response = admin_client.get(f"/cms/pages/{page.pk}/edit/")
+
+    assert response.status_code == 200
+    assert ArticlePage.objects.get(pk=page.pk).body == (
+        "<p>First line<br />Second line</p><p>Next paragraph</p>"
+    )
+    assert article.body == "<p>First line<br>Second line</p><p>Next paragraph</p>"
 
 
 @pytest.mark.django_db

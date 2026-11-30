@@ -1,19 +1,57 @@
+import html
+import re
+from urllib.parse import urlparse
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
-from wagtail.models import Page
+from wagtail.models import Page, Site
 from wagtail.models import GroupPagePermission
 
 from news.models_wagtail import ArticlePage
 
 
+def _insert_podcast_player_after_audio_heading(body, audio_url):
+    parsed_url = urlparse(audio_url)
+    if (
+        parsed_url.scheme != "https"
+        or not parsed_url.hostname
+        or re.search(r"<audio\b", body, re.IGNORECASE)
+    ):
+        return body
+
+    block_pattern = re.compile(
+        r"<(?P<tag>h[1-6]|p)\b[^>]*>(?P<contents>.*?)</(?P=tag)\s*>",
+        re.IGNORECASE | re.DOTALL,
+    )
+    audio_markup = (
+        f'<audio controls preload="none" src="{html.escape(audio_url, quote=True)}">'
+        f'<a href="{html.escape(audio_url, quote=True)}">Download audio</a></audio>'
+    )
+
+    matches = list(block_pattern.finditer(body))
+    for match in reversed(matches):
+        text = re.sub(r"<[^>]*>", "", match.group("contents"))
+        text = re.sub(r"\s+", " ", html.unescape(text)).strip().casefold()
+        if text in {"audio", "audio:"}:
+            return f"{body[:match.end()]}{audio_markup}{body[match.end():]}"
+    return body
+
+
 def sync_article_to_wagtail(article):
     page = ArticlePage.objects.filter(wordpress_id=article.wordpress_id).first()
     mapped = ArticlePage.from_article(article)
+    if article.is_podcast_episode and article.podcast_audio_url:
+        mapped.body = _insert_podcast_player_after_audio_heading(
+            mapped.body, article.podcast_audio_url
+        )
+    site_root = Site.objects.get(is_default_site=True).root_page
 
     if page is None:
-        parent = Page.get_first_root_node()
-        page = parent.add_child(instance=mapped)
+        page = site_root.add_child(instance=mapped)
     else:
+        if page.get_parent().pk != site_root.pk:
+            page.move(site_root, pos="last-child")
+            page.refresh_from_db()
         for field in (
             "title",
             "slug",

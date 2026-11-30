@@ -1,4 +1,9 @@
+from email.utils import format_datetime
+from xml.etree import ElementTree
+
+from django.conf import settings
 from django.http import Http404, HttpResponsePermanentRedirect
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from urllib.parse import unquote
 
@@ -6,10 +11,139 @@ from news.models import Article
 from news.models_wagtail import ArticlePage
 
 
-def article_index(request):
-    articles = Article.objects.filter(published_at__isnull=False).order_by(
-        "-published_at", "title"
+ITUNES_NAMESPACE = "http://www.itunes.com/dtds/podcast-1.0.dtd"
+ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
+PODCAST_NAMESPACE = "https://podcastindex.org/namespace/1.0"
+ElementTree.register_namespace("itunes", ITUNES_NAMESPACE)
+ElementTree.register_namespace("atom", ATOM_NAMESPACE)
+ElementTree.register_namespace("podcast", PODCAST_NAMESPACE)
+
+
+def podcast_feed(request):
+    site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    feed_url = f"{site_url}/feed/podcast/"
+    podcast_title = "Talking Hoosier Baseball from iubase.com"
+
+    rss = ElementTree.Element("rss", {"version": "2.0"})
+    channel = ElementTree.SubElement(rss, "channel")
+    ElementTree.SubElement(channel, "title").text = podcast_title
+    ElementTree.SubElement(channel, "link").text = f"{site_url}/"
+    ElementTree.SubElement(channel, "description").text = (
+        "Discussions about Indiana University's baseball team"
     )
+    ElementTree.SubElement(channel, "language").text = "en-US"
+    ElementTree.SubElement(
+        channel,
+        f"{{{ATOM_NAMESPACE}}}link",
+        {"href": feed_url, "rel": "self", "type": "application/rss+xml"},
+    )
+    ElementTree.SubElement(channel, f"{{{ITUNES_NAMESPACE}}}author").text = podcast_title
+    ElementTree.SubElement(channel, f"{{{ITUNES_NAMESPACE}}}explicit").text = "false"
+    ElementTree.SubElement(channel, f"{{{ITUNES_NAMESPACE}}}type").text = "episodic"
+    ElementTree.SubElement(
+        channel,
+        f"{{{ITUNES_NAMESPACE}}}image",
+        {
+            "href": (
+                "https://adrastea.tor1.cdn.digitaloceanspaces.com/"
+                "wp-content/uploads/2025/02/walk-off-square-zoom-1500.jpg"
+            )
+        },
+    )
+    owner = ElementTree.SubElement(channel, f"{{{ITUNES_NAMESPACE}}}owner")
+    ElementTree.SubElement(owner, f"{{{ITUNES_NAMESPACE}}}name").text = podcast_title
+    ElementTree.SubElement(owner, f"{{{ITUNES_NAMESPACE}}}email").text = (
+        "gohoosiers@iubase.com"
+    )
+    category = ElementTree.SubElement(
+        channel, f"{{{ITUNES_NAMESPACE}}}category", {"text": "Sports"}
+    )
+    ElementTree.SubElement(
+        category, f"{{{ITUNES_NAMESPACE}}}category", {"text": "Baseball"}
+    )
+    ElementTree.SubElement(
+        channel, f"{{{PODCAST_NAMESPACE}}}guid"
+    ).text = "b161a3be-f1ef-5307-96ab-deb17d8d5a28"
+    ElementTree.SubElement(
+        channel, f"{{{PODCAST_NAMESPACE}}}medium"
+    ).text = "podcast"
+
+    wagtail_episodes = list(
+        ArticlePage.objects.live()
+        .filter(
+            is_podcast_episode=True,
+            published_at__isnull=False,
+            podcast_audio_url__gt="",
+        )
+        .order_by("-published_at", "title")
+    )
+    synced_wordpress_ids = set(
+        ArticlePage.objects.filter(wordpress_id__isnull=False).values_list(
+            "wordpress_id", flat=True
+        )
+    )
+    legacy_episodes = list(
+        Article.objects.filter(
+            is_podcast_episode=True,
+            published_at__isnull=False,
+            podcast_audio_url__gt="",
+        )
+        .exclude(wordpress_id__in=synced_wordpress_ids)
+        .order_by("-published_at", "title")
+    )
+    episodes = wagtail_episodes + legacy_episodes
+    episodes.sort(key=lambda episode: episode.title)
+    episodes.sort(key=lambda episode: episode.published_at, reverse=True)
+    for episode in episodes:
+        item = ElementTree.SubElement(channel, "item")
+        ElementTree.SubElement(item, "title").text = episode.title
+        ElementTree.SubElement(item, "link").text = f"{site_url}/{episode.slug}/"
+        ElementTree.SubElement(item, "pubDate").text = format_datetime(
+            episode.published_at
+        )
+        guid = episode.podcast_guid or f"{site_url}/{episode.slug}/"
+        ElementTree.SubElement(item, "guid", {"isPermaLink": "false"}).text = guid
+        ElementTree.SubElement(item, "description").text = episode.body
+        ElementTree.SubElement(
+            item,
+            "enclosure",
+            {
+                "url": episode.podcast_audio_url,
+                "length": str(episode.podcast_audio_length or 0),
+                "type": "audio/mpeg",
+            },
+        )
+        ElementTree.SubElement(
+            item, f"{{{ITUNES_NAMESPACE}}}episodeType"
+        ).text = "full"
+        if episode.podcast_duration:
+            ElementTree.SubElement(
+                item, f"{{{ITUNES_NAMESPACE}}}duration"
+            ).text = episode.podcast_duration
+
+    xml = ElementTree.tostring(rss, encoding="utf-8", xml_declaration=True)
+    return HttpResponse(xml, content_type="application/rss+xml; charset=utf-8")
+
+
+def article_index(request):
+    wagtail_articles = list(
+        ArticlePage.objects.live()
+        .filter(published_at__isnull=False)
+        .order_by("-published_at", "title")
+    )
+    synced_wordpress_ids = set(
+        ArticlePage.objects.filter(wordpress_id__isnull=False).values_list(
+            "wordpress_id", flat=True
+        )
+    )
+    legacy_articles = list(
+        Article.objects.filter(published_at__isnull=False)
+        .exclude(wordpress_id__in=synced_wordpress_ids)
+        .order_by("-published_at", "title")
+    )
+    articles = wagtail_articles + legacy_articles
+    articles.sort(key=lambda article: article.title)
+    articles.sort(key=lambda article: article.published_at, reverse=True)
     return render(request, "news/article_index.html", {"articles": articles})
 
 

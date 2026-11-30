@@ -10,6 +10,7 @@ from django_project import views
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("about/", views.about, name="about"),
     path(
         "robots.txt",
         base.TemplateView.as_view(

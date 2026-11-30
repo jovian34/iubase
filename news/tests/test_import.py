@@ -51,6 +51,7 @@ def test_import_wordpress_post_preserves_explicit_content_byline():
     )
 
     assert article.byline == "Carl James"
+    assert article.body == "<p>Article</p>"
 
 
 @pytest.mark.django_db
@@ -107,6 +108,7 @@ def test_import_extracts_leading_wordpress_byline_from_heading():
     )
 
     assert article.byline == "Carl James"
+    assert article.body == "<h3>Story summary</h3><p>Story text</p>"
 
 
 @pytest.mark.django_db
@@ -235,6 +237,42 @@ def test_import_converts_wordpress_audio_shortcode_to_native_player():
         in article.body
     )
     assert "[audio" not in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_flickr_gutenberg_embed_using_oembed_cache():
+    photo_url = "https://flic.kr/p/2r3Vv24"
+    image_url = "https://live.staticflickr.com/65535/54510683289_c9629955cd_c.jpg"
+    article = import_wordpress_post(
+        {
+            "id": 2098,
+            "title": "Article with a Flickr photo",
+            "slug": "article-with-flickr-photo",
+            "url": "https://iubase.com/article-with-flickr-photo/",
+            "body": (
+                '<!-- wp:embed {"url":"https://flic.kr/p/2r3Vv24",'
+                '"type":"photo","providerNameSlug":"flickr","responsive":true} -->'
+                '<figure class="wp-block-embed is-type-photo is-provider-flickr '
+                'wp-block-embed-flickr"><div class="wp-block-embed__wrapper">'
+                'https://flic.kr/p/2r3Vv24</div>'
+                '<figcaption class="wp-element-caption">'
+                'First Baseman Jake Hanley at Bart Kaufman Field, 2025'
+                '</figcaption></figure><!-- /wp:embed -->'
+            ),
+            "oembeds": {
+                photo_url: (
+                    f'<a href="{photo_url}"><img src="{image_url}" '
+                    'alt="S1200024" width="800" height="450" /></a>'
+                )
+            },
+        }
+    )
+
+    assert f'<a href="{photo_url}">' in article.body
+    assert f'<img src="{image_url}"' in article.body
+    assert "First Baseman Jake Hanley at Bart Kaufman Field, 2025" in article.body
+    assert "wp-block-embed__wrapper" not in article.body
+    assert f">{photo_url}<" not in article.body
 
 
 @pytest.mark.django_db
@@ -449,8 +487,41 @@ def test_iter_wordpress_posts_reads_wxr_and_skips_non_post_content(tmp_path):
             "published_at": "2024-05-02 14:30:00",
             "categories": ["Blog"],
             "featured_image_id": "",
+            "oembeds": {},
         }
     ]
+
+
+def test_iter_wordpress_posts_extracts_flickr_oembed_cache(tmp_path):
+    export = tmp_path / "flickr-post.xml"
+    export.write_text(
+        """<?xml version="1.0"?>
+<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:wp="http://wordpress.org/export/1.2/"><channel>
+  <item><title>Flickr article</title><link>https://iubase.com/flickr-article/</link>
+    <content:encoded><![CDATA[<p>Body</p>]]></content:encoded>
+    <wp:post_id>2099</wp:post_id><wp:post_name>flickr-article</wp:post_name>
+    <wp:status>publish</wp:status><wp:post_type>post</wp:post_type>
+    <wp:postmeta><wp:meta_key>_oembed_abc123</wp:meta_key>
+    <wp:meta_value><![CDATA[<a href="https://flic.kr/p/2r3Vv24"><img src="https://live.staticflickr.com/65535/photo.jpg" alt="Flickr photo" /></a>]]></wp:meta_value>
+    </wp:postmeta>
+    <wp:postmeta><wp:meta_key>_oembed_time_abc123</wp:meta_key>
+      <wp:meta_value>1770583093</wp:meta_value>
+    </wp:postmeta>
+  </item>
+</channel></rss>""",
+        encoding="utf-8",
+    )
+
+    posts = list(iter_wordpress_posts(export))
+
+    assert posts[0]["oembeds"] == {
+        "https://flic.kr/p/2r3Vv24": (
+            '<a href="https://flic.kr/p/2r3Vv24">'
+            '<img src="https://live.staticflickr.com/65535/photo.jpg" '
+            'alt="Flickr photo" /></a>'
+        )
+    }
 
 
 def test_iter_wordpress_posts_handles_undeclared_podcast_prefixes(tmp_path):

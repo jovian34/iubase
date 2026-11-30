@@ -1,9 +1,22 @@
+import re
+
 from django.db import models
 from django.utils.text import slugify
 from urllib.parse import unquote
 from wagtail.admin.panels import FieldPanel
 from wagtail.fields import RichTextField
 from wagtail.models import Page
+
+
+def _normalize_imported_body(body):
+    """Make WordPress's unclosed ``br`` tags safe for Wagtail's editor."""
+    return re.sub(
+        r"<br\b([^>]*)/?>",
+        lambda match: f"<br{match.group(1).rstrip().rstrip('/')} />",
+        body,
+        flags=re.IGNORECASE,
+    )
+
 
 
 class ArticlePage(Page):
@@ -37,7 +50,7 @@ class ArticlePage(Page):
         return cls(
             title=article.title,
             slug=slugify(unquote(article.slug)),
-            body=article.body,
+            body=_normalize_imported_body(article.body),
             byline=article.byline,
             wordpress_id=article.wordpress_id,
             wordpress_url=article.wordpress_url,

@@ -232,6 +232,91 @@ def _convert_wordpress_embed_shortcodes(body):
     return shortcode_pattern.sub(replace_shortcode, body)
 
 
+def _flickr_cached_image_markup(oembed_html, photo_url):
+    link = re.search(r"<a\b[^>]*\bhref=[\"']([^\"']+)[\"'][^>]*>", oembed_html, re.I)
+    image = re.search(r"<img\b[^>]*>", oembed_html, re.I)
+    if not link or not image:
+        return ""
+
+    href = html.unescape(link.group(1))
+    parsed_href = urlparse(href)
+    if (
+        parsed_href.scheme != "https"
+        or parsed_href.hostname not in {"flic.kr", "www.flickr.com", "flickr.com"}
+        or href != photo_url
+    ):
+        return ""
+
+    image_attributes = {
+        name.lower(): html.unescape(value)
+        for name, _, value in re.findall(
+            r"([a-zA-Z_:][-a-zA-Z0-9_:]*)\s*=\s*([\"'])(.*?)\2",
+            image.group(0),
+        )
+    }
+    src = image_attributes.get("src", "")
+    parsed_src = urlparse(src)
+    if parsed_src.scheme != "https" or parsed_src.hostname != "live.staticflickr.com":
+        return ""
+
+    img_attrs = [
+        f'src="{html.escape(src, quote=True)}"',
+        f'alt="{html.escape(image_attributes.get("alt", ""), quote=True)}"',
+        'loading="lazy"',
+    ]
+    for dimension in ("width", "height"):
+        value = image_attributes.get(dimension, "")
+        if value.isdigit() and 0 < int(value) <= 10000:
+            img_attrs.append(f'{dimension}="{value}"')
+
+    safe_href = html.escape(href, quote=True)
+    return f'<a href="{safe_href}"><img {" ".join(img_attrs)}></a>'
+
+
+def _convert_wordpress_flickr_embeds(body, oembeds):
+    if not oembeds:
+        return body
+
+    figure_pattern = re.compile(
+        r'<figure\b(?=[^>]*\bis-provider-flickr\b)[^>]*>(.*?)</figure>',
+        re.IGNORECASE | re.DOTALL,
+    )
+
+    def replace_figure(match):
+        contents = match.group(1)
+        url_match = re.search(
+            r'<div\b[^>]*class=["\'][^"\']*wp-block-embed__wrapper[^"\']*["\'][^>]*>'
+            r'\s*(https?://[^\s<]+)\s*</div>',
+            contents,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if not url_match:
+            return match.group(0)
+
+        photo_url = html.unescape(url_match.group(1).strip())
+        photo_url = photo_url.rstrip(".,;)")
+        oembed_html = oembeds.get(photo_url)
+        image_markup = (
+            _flickr_cached_image_markup(oembed_html, photo_url) if oembed_html else ""
+        )
+        if not image_markup:
+            return match.group(0)
+
+        caption_match = re.search(
+            r"<figcaption\b[^>]*>(.*?)</figcaption>",
+            contents,
+            re.IGNORECASE | re.DOTALL,
+        )
+        caption = ""
+        if caption_match:
+            caption = re.sub(r"<[^>]*>", "", caption_match.group(1))
+            caption = html.escape(html.unescape(caption).strip())
+        caption_markup = f"<figcaption>{caption}</figcaption>" if caption else ""
+        return f'<figure class="flickr-embed">{image_markup}{caption_markup}</figure>'
+
+    return figure_pattern.sub(replace_figure, body)
+
+
 def _convert_wordpress_caption_shortcodes(body):
     pattern = re.compile(r"\[caption\b([^\]]*)\](.*?)\[/caption\]", re.I | re.S)
 
@@ -299,6 +384,7 @@ def iter_wordpress_records(xml_path):
         status = item.findtext("wp:status", namespaces=WXR_NAMESPACES)
         if post_type == "post":
             featured_image_id = ""
+            oembeds = {}
             for meta in item.iter():
                 if meta.tag.rsplit("}", 1)[-1] != "postmeta":
                     continue
@@ -306,9 +392,26 @@ def iter_wordpress_records(xml_path):
                     child.tag.rsplit("}", 1)[-1]: child.text or ""
                     for child in meta
                 }
-                if meta_values.get("meta_key") == "_thumbnail_id":
+                meta_key = meta_values.get("meta_key", "")
+                if meta_key == "_thumbnail_id":
                     featured_image_id = meta_values.get("meta_value", "")
-                    break
+                elif meta_key.startswith("_oembed_") and not meta_key.startswith(
+                    "_oembed_time_"
+                ):
+                    cached_html = meta_values.get("meta_value", "")
+                    link = re.search(
+                        r"<a\b[^>]*\bhref=[\"'](https?://[^\"']+)[\"']",
+                        cached_html,
+                        re.IGNORECASE,
+                    )
+                    if link:
+                        photo_url = html.unescape(link.group(1))
+                        if urlparse(photo_url).hostname in {
+                            "flic.kr",
+                            "www.flickr.com",
+                            "flickr.com",
+                        }:
+                            oembeds[photo_url] = cached_html
             yield {
                 "status": status,
                 "id": int(item.findtext("wp:post_id", namespaces=WXR_NAMESPACES)),
@@ -327,6 +430,7 @@ def iter_wordpress_records(xml_path):
                     if category.get("domain") == "category"
                 ],
                 "featured_image_id": featured_image_id,
+                "oembeds": oembeds,
             }
         item.clear()
 
@@ -352,6 +456,7 @@ def iter_wordpress_posts(xml_path):
 def import_wordpress_post(post, attachments=None):
     body = post["body"].replace(WORDPRESS_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
     body = body.replace(WORDPRESS_HTTP_UPLOADS_PREFIX, SPACES_UPLOADS_PREFIX)
+    body = _convert_wordpress_flickr_embeds(body, post.get("oembeds", {}))
     body = _convert_wordpress_embed_shortcodes(body)
     body = _convert_plain_youtube_urls(body)
     body = _convert_plain_social_urls(body)
@@ -360,12 +465,39 @@ def import_wordpress_post(post, attachments=None):
     body = _convert_wordpress_gallery_shortcodes(body, attachments or {})
     body = _strip_heading_attributes(body)
     byline = post.get("byline", "")
-    if not byline:
-        byline_match = re.search(
-            r"<h[1-6]\b[^>]*>\s*By\s+([^<]+)", body, flags=re.IGNORECASE
+    byline_heading = re.search(
+        r"<(?P<tag>h[1-6])\b[^>]*>\s*By\s+(?P<author>[^<]+).*?</(?P=tag)\s*>",
+        body,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    if byline_heading:
+        heading_byline = (
+            html.unescape(byline_heading.group("author")).split("•", 1)[0].strip()
         )
-        if byline_match:
-            byline = html.unescape(byline_match.group(1)).split("•", 1)[0].strip()
+        if not byline:
+            byline = heading_byline
+        if byline.casefold() == heading_byline.casefold():
+            body = (
+                body[: byline_heading.start()]
+                + body[byline_heading.end() :]
+            )
+
+    if byline:
+        plain_byline = re.match(
+            r"^\s*By\s+(?P<contents>.*?)(?=<(?:p|h[1-6]|div)\b|$)",
+            body,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if plain_byline:
+            plain_text = re.sub(r"<[^>]*>", "", plain_byline.group("contents"))
+            plain_text = re.sub(r"\s+", " ", html.unescape(plain_text)).strip()
+            author_prefix = re.match(
+                rf"{re.escape(byline)}(?:$|[\s•])",
+                plain_text,
+                flags=re.IGNORECASE,
+            )
+            if author_prefix:
+                body = body[plain_byline.end() :]
     featured_image_url = ""
     featured_image = (attachments or {}).get(str(post.get("featured_image_id", "")))
     if featured_image and featured_image.get("url"):

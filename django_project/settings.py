@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "accounts",
     "conference",
     "news",
+    "storages",
     "django.contrib.postgres",
     "modelcluster",
     "taggit",
@@ -94,6 +95,34 @@ WSGI_APPLICATION = "django_project.wsgi.application"
 
 WAGTAIL_SITE_NAME = "IUBase"
 WAGTAILADMIN_BASE_URL = "https://iubase.com"
+
+SPACES_REGION = os.environ.get("SPACES_REGION", "tor1")
+SPACES_BUCKET_NAME = os.environ.get("SPACES_BUCKET_NAME", "adrastea")
+SPACES_CDN_DOMAIN = os.environ.get(
+    "SPACES_CDN_DOMAIN",
+    f"{SPACES_BUCKET_NAME}.{SPACES_REGION}.cdn.digitaloceanspaces.com",
+)
+MEDIA_URL = f"https://{SPACES_CDN_DOMAIN}/media/"
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": os.environ.get("SPACES_ACCESS_KEY_ID"),
+            "secret_key": os.environ.get("SPACES_SECRET_ACCESS_KEY"),
+            "bucket_name": SPACES_BUCKET_NAME,
+            "region_name": SPACES_REGION,
+            "endpoint_url": f"https://{SPACES_REGION}.digitaloceanspaces.com",
+            "custom_domain": SPACES_CDN_DOMAIN,
+            "location": "media",
+            "querystring_auth": False,
+            "file_overwrite": False,
+            "default_acl": "public-read",
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 DATABASES = {
     "default": {

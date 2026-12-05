@@ -14,6 +14,7 @@ WAGTAIL_ADMIN_WORD = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
 urlpatterns = [
     path("", views.index, name="index"),
     path("about/", views.about, name="about"),
+    path("standings/", views.legacy_standings, name="legacy_standings"),
     path(
         "robots.txt",
         base.TemplateView.as_view(

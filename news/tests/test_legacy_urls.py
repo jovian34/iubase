@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from index import models as index_models
 from news.models import Article
 
 
@@ -26,6 +27,7 @@ def test_news_index_lists_published_articles_newest_first(client):
     assert response.status_code == 200
     content = response.content.decode()
     assert content.index(newer.title) < content.index(older.title)
+    assert index_models.TrafficCounter.objects.filter(page="News Index").exists()
 
 
 @pytest.mark.django_db
@@ -79,6 +81,7 @@ def test_legacy_wordpress_permalink_resolves_to_matching_article(client):
     assert response.status_code == 200
     assert article.title.encode() in response.content
     assert reverse("news:article", kwargs={"slug": article.slug}) == response.request["PATH_INFO"]
+    assert index_models.TrafficCounter.objects.filter(page=article.title).exists()
 
 
 @pytest.mark.django_db
@@ -111,3 +114,23 @@ def test_legacy_wordpress_post_id_redirects_to_article_slug(client):
 
     assert response.status_code == 301
     assert response["Location"] == "/post-with-legacy-numeric-url/"
+    assert index_models.TrafficCounter.objects.exists()
+
+
+@pytest.mark.django_db
+def test_legacy_wordpress_about_page_id_redirects_to_about(client):
+    response = client.get("/?page_id=22")
+
+    assert response.status_code == 301
+    assert response["Location"] == "/about/"
+    assert index_models.TrafficCounter.objects.exists()
+
+
+@pytest.mark.parametrize("legacy_url", ["/standings/", "/?page_id=19"])
+@pytest.mark.django_db
+def test_legacy_wordpress_standings_urls_redirect_to_conference_app(client, legacy_url):
+    response = client.get(legacy_url)
+
+    assert response.status_code == 301
+    assert response["Location"] == "/conference/index/"
+    assert index_models.TrafficCounter.objects.exists()

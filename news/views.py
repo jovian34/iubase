@@ -9,6 +9,7 @@ from urllib.parse import unquote
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
+from index.views import save_traffic_data
 
 
 ITUNES_NAMESPACE = "http://www.itunes.com/dtds/podcast-1.0.dtd"
@@ -148,6 +149,7 @@ def get_published_articles():
 
 
 def article_index(request):
+    save_traffic_data(request, page="News Index")
     return render(
         request,
         "news/article_index.html",
@@ -160,6 +162,7 @@ def wordpress_id_redirect(request):
     if not wordpress_id.isdecimal():
         return render(request, "404.html", status=404)
     article = get_object_or_404(Article, wordpress_id=int(wordpress_id))
+    save_traffic_data(request, page=article.title)
     page = ArticlePage.objects.live().filter(wordpress_id=article.wordpress_id).first()
     if page:
         return HttpResponsePermanentRedirect(f"/{page.slug}/")
@@ -183,10 +186,12 @@ def get_article_by_legacy_slug(slug):
 def article_detail(request, slug):
     page = ArticlePage.objects.live().filter(slug=slug).first()
     if page:
+        save_traffic_data(request, page=page.title)
         return page.serve(request)
     article = get_article_by_legacy_slug(slug)
     if article is None:
         raise Http404
+    save_traffic_data(request, page=article.title)
     page = ArticlePage.objects.live().filter(wordpress_id=article.wordpress_id).first()
     if page and page.slug != slug:
         return HttpResponsePermanentRedirect(f"/{page.slug}/")

@@ -59,7 +59,7 @@ def test_index_hit_adds_traffic(client, agents):
 
 
 @pytest.mark.django_db
-def test_index_hit_adds_no_traffic_for_logged_in_user(
+def test_index_hit_adds_traffic_for_authenticated_non_editor(
     client, agents, logged_user_schwarbs
 ):
     traffic = index_models.TrafficCounter.objects.all()
@@ -68,7 +68,7 @@ def test_index_hit_adds_no_traffic_for_logged_in_user(
     assert response.status_code == 200
     traffic = index_models.TrafficCounter.objects.all()
     after_count = len(traffic)
-    assert after_count - initial_count == 0
+    assert after_count - initial_count == 1
 
 
 @pytest.mark.django_db

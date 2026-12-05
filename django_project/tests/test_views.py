@@ -1,5 +1,7 @@
 import pytest
 import os
+from django.contrib.auth import get_user_model
+from django.test import override_settings
 from django.urls import reverse
 from index import models as index_models
 
@@ -31,6 +33,41 @@ def test_shared_footer_links_to_news_and_about_on_multiple_pages(client):
         footer = response.content.split(b"<footer>", 1)[1].split(b"</footer>", 1)[0]
         assert b'<a href="/news/">Browse all news</a>' in footer
         assert b'<a href="/about/">About IUBase</a>' in footer
+
+
+@pytest.mark.django_db
+def test_about_page_logs_anonymous_visit(client):
+    response = client.get(reverse("about"))
+
+    assert response.status_code == 200
+    assert index_models.TrafficCounter.objects.filter(page="About IUBase").exists()
+
+
+@pytest.mark.django_db
+def test_authenticated_non_editor_visit_is_logged(client):
+    reader = get_user_model().objects.create_user(
+        username="signed-in-reader",
+        email="reader@example.com",
+        password="password",
+    )
+    client.force_login(reader)
+
+    response = client.get(reverse("about"))
+
+    assert response.status_code == 200
+    assert index_models.TrafficCounter.objects.filter(page="About IUBase").exists()
+
+
+@pytest.mark.django_db
+@override_settings(ALLOWED_HOSTS=["apps.iubase.com"])
+def test_legacy_apps_host_redirects_to_https_site_preserving_path_and_query(client):
+    response = client.get(
+        "/news/?source=apps-home",
+        HTTP_HOST="apps.iubase.com",
+    )
+
+    assert response.status_code == 301
+    assert response["Location"] == "https://iubase.com/news/?source=apps-home"
 
 
 def test_robot_dot_txt_renders(client):

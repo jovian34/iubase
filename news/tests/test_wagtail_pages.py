@@ -13,6 +13,7 @@ from wagtail.embeds.finders import get_finders
 from wagtail.images import get_image_model
 from wagtail.models import Collection, GroupPagePermission, Page, Site
 
+from index import models as index_models
 from news.models import Article
 from news.models_wagtail import ArticlePage
 from news.services.wagtail_migration import (
@@ -343,6 +344,43 @@ def test_public_article_route_serves_live_wagtail_page(client):
 
     assert response.status_code == 200
     assert b"Wagtail body" in response.content
+    assert index_models.TrafficCounter.objects.filter(page=page.title).exists()
+
+
+@pytest.mark.django_db
+def test_public_article_editor_visit_is_not_logged(client):
+    article = Article.objects.create(
+        title="Article visited by an editor",
+        slug="article-visited-by-an-editor",
+        body="Article body",
+        wordpress_url="https://iubase.com/article-visited-by-an-editor/",
+        wordpress_id=8110,
+        published_at=timezone.now(),
+    )
+    page = sync_article_to_wagtail(article)
+    editor = get_user_model().objects.create_user(
+        username="traffic-test-editor",
+        email="editor@example.com",
+        password="password",
+    )
+    editor_group = Group.objects.create(name="Traffic Test Article Editors")
+    editor.groups.add(editor_group)
+    change_page = Permission.objects.get(
+        content_type__app_label="wagtailcore",
+        codename="change_page",
+    )
+    site_root = Page.objects.get(pk=Site.objects.get(is_default_site=True).root_page_id)
+    GroupPagePermission.objects.create(
+        group=editor_group,
+        page=site_root,
+        permission=change_page,
+    )
+    client.force_login(editor)
+
+    response = client.get(f"/{page.slug}/")
+
+    assert response.status_code == 200
+    assert not index_models.TrafficCounter.objects.exists()
 
 
 @pytest.mark.django_db

@@ -66,6 +66,12 @@ def sync_article_to_wagtail(article):
             "podcast_audio_length",
             "podcast_duration",
         ):
+            if (
+                field == "podcast_guid"
+                and not getattr(mapped, field)
+                and page.podcast_guid
+            ):
+                continue
             setattr(page, field, getattr(mapped, field))
 
     revision = page.save_revision()

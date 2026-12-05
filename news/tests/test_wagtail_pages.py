@@ -1,13 +1,15 @@
 import os
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.utils import timezone
 from django.urls import reverse
+from wagtail.embeds.embeds import get_finder_for_embed
+from wagtail.embeds.finders import get_finders
 from wagtail.images import get_image_model
 from wagtail.models import Collection, Page, Site
 
@@ -17,6 +19,36 @@ from news.services.wagtail_migration import (
     sync_article_to_wagtail,
     sync_live_game_blog_editor_permissions,
 )
+
+
+def test_wagtail_embed_finders_accept_flickr_youtube_and_x_urls():
+    finders = get_finders()
+
+    assert any(finder.accept("https://flic.kr/p/2r3Vv24") for finder in finders)
+    assert any(
+        finder.accept("https://www.youtube.com/watch?v=abc123_XYz0")
+        for finder in finders
+    )
+    assert any(
+        finder.accept("https://x.com/iubase/status/1234567890")
+        for finder in finders
+    )
+
+
+def test_wagtail_flickr_short_link_requests_use_iubase_user_agent():
+    response = Mock()
+    response.json.return_value = {
+        "type": "photo",
+        "url": "https://live.staticflickr.com/photo.jpg",
+    }
+    url = "https://flic.kr/p/2sJf1W5"
+
+    with patch("requests.get", return_value=response) as request:
+        get_finder_for_embed(url)
+
+    assert request.call_args.kwargs["headers"] == {
+        "User-agent": "IUBase/1.0 (+https://iubase.com)"
+    }
 
 
 @pytest.mark.django_db
@@ -108,6 +140,27 @@ def test_sync_does_not_insert_podcast_player_for_non_episode_with_audio_heading(
     page = sync_article_to_wagtail(article)
 
     assert page.body == article.body
+
+
+@pytest.mark.django_db
+def test_sync_keeps_generated_podcast_guid_when_legacy_article_has_no_guid():
+    article = Article.objects.create(
+        title="Podcast episode without an imported GUID",
+        slug="podcast-episode-without-imported-guid",
+        body="<p>Episode notes</p>",
+        wordpress_url="https://iubase.com/podcast-episode-without-imported-guid/",
+        wordpress_id=8023,
+        published_at=timezone.now(),
+        is_podcast_episode=True,
+        podcast_audio_url="https://cdn.example/episode-without-guid.mp3",
+    )
+
+    first_sync = sync_article_to_wagtail(article)
+    first_guid = first_sync.podcast_guid
+    second_sync = sync_article_to_wagtail(article)
+
+    assert first_guid
+    assert second_sync.podcast_guid == first_guid
 
 
 @pytest.mark.django_db

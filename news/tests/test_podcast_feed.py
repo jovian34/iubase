@@ -1,9 +1,11 @@
 from datetime import timedelta
 import xml.etree.ElementTree as ElementTree
+from unittest.mock import patch
 
 import pytest
 from django.utils import timezone
-from wagtail.models import Page
+from wagtail.documents import get_document_model
+from wagtail.models import Collection, Page
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
@@ -97,6 +99,60 @@ def test_podcast_feed_includes_episodes_created_directly_in_wagtail(client):
     assert item.find("enclosure").get("url") == (
         "https://cdn.example/wagtail-episode.mp3"
     )
+
+
+@pytest.mark.django_db
+def test_uploaded_wagtail_audio_document_supplies_podcast_feed_metadata(client):
+    document = get_document_model().objects.create(
+        title="New podcast MP3",
+        file="documents/new-podcast-episode.mp3",
+        file_size=123456,
+        collection=Collection.get_first_root_node(),
+    )
+    with patch(
+        "news.models_wagtail._duration_for_document",
+        return_value="8:12",
+        create=True,
+    ):
+        episode = Page.get_first_root_node().add_child(
+            instance=ArticlePage(
+                title="New Wagtail podcast episode",
+                slug="new-wagtail-podcast-episode",
+                body="<p>Episode notes</p>",
+                published_at=timezone.now(),
+                is_podcast_episode=True,
+                podcast_audio_document=document,
+            )
+        )
+        episode.save_revision().publish()
+        episode.refresh_from_db()
+        assert episode.podcast_duration == "8:12"
+        first_guid = episode.podcast_guid
+
+        episode.title = "Updated Wagtail podcast episode"
+        episode.save_revision().publish()
+        episode.refresh_from_db()
+
+    article_response = client.get(f"/{episode.slug}/")
+    assert article_response.status_code == 200
+    assert f'<audio controls preload="none" src="{document.file.url}">'.encode() in (
+        article_response.content
+    )
+
+    response = client.get("/feed/podcast/")
+
+    root = ElementTree.fromstring(response.content)
+    item = root.find("channel/item")
+    assert item is not None
+    assert item.findtext("title") == episode.title
+    assert item.findtext("guid") == first_guid
+    assert first_guid
+    assert item.find("enclosure").attrib == {
+        "url": document.file.url,
+        "length": "123456",
+        "type": "audio/mpeg",
+    }
+    assert item.findtext("{http://www.itunes.com/dtds/podcast-1.0.dtd}duration") == "8:12"
 
 
 @pytest.mark.django_db

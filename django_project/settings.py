@@ -95,6 +95,10 @@ WSGI_APPLICATION = "django_project.wsgi.application"
 
 WAGTAIL_SITE_NAME = "IUBase"
 WAGTAILADMIN_BASE_URL = "https://iubase.com"
+WAGTAILEMBEDS_FINDERS = [
+    {"class": "news.embed_finders.FlickrShortUrlFinder"},
+    {"class": "wagtail.embeds.finders.oembed"},
+]
 
 SPACES_REGION = os.environ.get("SPACES_REGION", "tor1")
 SPACES_BUCKET_NAME = os.environ.get("SPACES_BUCKET_NAME", "adrastea")

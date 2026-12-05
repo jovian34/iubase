@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.views.generic import base
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
+from wagtail import urls as wagtail_urls
 
 from django_project import views
 
@@ -29,6 +30,7 @@ urlpatterns = [
     path("documents/", include(wagtaildocs_urls)),
     path(f"{os.getenv('ADMIN_WORD')}/", admin.site.urls),
     path("", include("news.urls")),
+    path("", include(wagtail_urls)),
 ]
 
 admin.site.site_header = "apps_iubase"

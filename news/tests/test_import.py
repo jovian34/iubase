@@ -366,7 +366,7 @@ def test_import_converts_youtube_embed_shortcode_without_leaving_wrappers():
 
 
 @pytest.mark.django_db
-def test_import_converts_plain_twitter_url_to_clickable_link():
+def test_import_converts_plain_twitter_status_url_to_wagtail_embed():
     article = import_wordpress_post(
         {
             "id": 1076,
@@ -382,10 +382,43 @@ def test_import_converts_plain_twitter_url_to_clickable_link():
     )
 
     assert (
-        '<a href="https://twitter.com/iubase17/status/1289378072224043008?s=21">'
-        "https://twitter.com/iubase17/status/1289378072224043008?s=21</a>"
+        '<embed embedtype="media" '
+        'url="https://twitter.com/iubase17/status/1289378072224043008?s=21" />'
     ) in article.body
     assert " and surrounding text." in article.body
+
+
+@pytest.mark.django_db
+def test_import_converts_twitter_embed_shortcode_to_wagtail_embed():
+    article = import_wordpress_post(
+        {
+            "id": 1078,
+            "title": "Twitter embed shortcode article",
+            "slug": "twitter-embed-shortcode-article",
+            "url": "https://iubase.com/twitter-embed-shortcode-article/",
+            "body": "[embed]https://x.com/iubase17/status/1289378072224043008[/embed]",
+        }
+    )
+
+    assert article.body == (
+        '<embed embedtype="media" '
+        'url="https://x.com/iubase17/status/1289378072224043008" />'
+    )
+
+
+@pytest.mark.django_db
+def test_import_keeps_twitter_profile_urls_as_links():
+    article = import_wordpress_post(
+        {
+            "id": 1079,
+            "title": "Twitter profile link article",
+            "slug": "twitter-profile-link-article",
+            "url": "https://iubase.com/twitter-profile-link-article/",
+            "body": "Follow https://x.com/iubase17 for updates.",
+        }
+    )
+
+    assert '<a href="https://x.com/iubase17">https://x.com/iubase17</a>' in article.body
 
 
 @pytest.mark.django_db

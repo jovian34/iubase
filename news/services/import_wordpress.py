@@ -171,18 +171,46 @@ def _convert_plain_youtube_urls(body):
 def _convert_plain_social_urls(body):
     pattern = re.compile(r"https?://(?:www\.)?(?:twitter\.com|x\.com)/[^\s<>\"']+", re.I)
 
+    def convert_social_url(match):
+        url = match.group(0).rstrip(".,;)")
+        trailing = match.group(0)[len(url) :]
+        embed_markup = _twitter_status_embed_markup(url)
+        if embed_markup:
+            return f"{embed_markup}{trailing}"
+        safe_url = html.escape(url, quote=True)
+        return f'<a href="{safe_url}">{safe_url}</a>{trailing}'
+
     def linkify(match):
         previous_tag_start = body.rfind("<", 0, match.start())
         previous_tag_end = body.rfind(">", 0, match.start())
         if previous_tag_start > previous_tag_end:
             return match.group(0)
-        url = match.group(0).rstrip(".,;)")
-        trailing = match.group(0)[len(url) :]
-        safe_url = html.escape(url, quote=True)
-        return f'<a href="{safe_url}">{safe_url}</a>{trailing}'
+        return convert_social_url(match)
 
     body = pattern.sub(linkify, body)
     return re.sub(r"(?:&nbsp;|\u00a0){2,}", " ", body, flags=re.IGNORECASE)
+
+
+def _twitter_status_embed_markup(url):
+    parsed = urlparse(url)
+    hostname = (parsed.hostname or "").lower()
+    if hostname.startswith("www."):
+        hostname = hostname[4:]
+    if hostname not in {"twitter.com", "x.com"}:
+        return None
+    if not re.fullmatch(r"/[^/?#]+/status/\d+/?", parsed.path):
+        return None
+
+    embed_url = parsed._replace(
+        scheme="https",
+        netloc=hostname,
+        path=parsed.path.rstrip("/"),
+        fragment="",
+    ).geturl()
+    return (
+        '<embed embedtype="media" '
+        f'url="{html.escape(embed_url, quote=True)}" />'
+    )
 
 
 def _convert_wordpress_audio_shortcodes(body):
@@ -225,8 +253,9 @@ def _convert_wordpress_embed_shortcodes(body):
             "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be"
         }:
             return _convert_plain_youtube_urls(url)
-        if parsed.hostname.lower() in {"twitter.com", "www.twitter.com", "x.com", "www.x.com"}:
-            return f'<a href="{html.escape(url, quote=True)}">{html.escape(url)}</a>'
+        embed_markup = _twitter_status_embed_markup(url)
+        if embed_markup:
+            return embed_markup
         return f'<a href="{html.escape(url, quote=True)}">{html.escape(url)}</a>'
 
     return shortcode_pattern.sub(replace_shortcode, body)

@@ -110,6 +110,16 @@ button {
     border: 1px solid var(--red);
 }
 
+a.edit-button {
+    color: var(--red);
+    display: inline-block;
+    font-family: var(--font-text);
+    font-size: 18px;
+    margin: 5px;
+    padding: 4px 8px;
+    text-decoration: none;
+}
+
 .delete-button {
     background-color: transparent;
     border: 1px solid var(--red);

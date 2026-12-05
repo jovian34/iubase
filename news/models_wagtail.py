@@ -2,6 +2,7 @@ import re
 import uuid
 
 from django.db import models
+from django.urls import reverse
 from django.utils.text import slugify
 from urllib.parse import unquote
 from wagtail.admin.panels import FieldPanel
@@ -111,6 +112,16 @@ class ArticlePage(Page):
                 self.podcast_duration = _duration_for_document(document)
         if self.is_podcast_episode and not self.podcast_guid:
             self.podcast_guid = str(uuid.uuid4())
+
+    def get_context(self, request, *args, **kwargs):
+        context = super().get_context(request, *args, **kwargs)
+        if request.user.is_authenticated and self.permissions_for_user(
+            request.user
+        ).can_edit():
+            context["edit_url"] = reverse(
+                "wagtailadmin_pages:edit", args=[self.pk]
+            )
+        return context
 
     @property
     def should_render_podcast_player(self):

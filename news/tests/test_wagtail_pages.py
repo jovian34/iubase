@@ -11,7 +11,7 @@ from django.urls import reverse
 from wagtail.embeds.embeds import get_finder_for_embed
 from wagtail.embeds.finders import get_finders
 from wagtail.images import get_image_model
-from wagtail.models import Collection, Page, Site
+from wagtail.models import Collection, GroupPagePermission, Page, Site
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
@@ -49,6 +49,94 @@ def test_wagtail_flickr_short_link_requests_use_iubase_user_agent():
     assert request.call_args.kwargs["headers"] == {
         "User-agent": "IUBase/1.0 (+https://iubase.com)"
     }
+
+
+@pytest.mark.django_db
+def test_public_article_shows_new_tab_edit_link_only_to_page_editors(client):
+    article = Article.objects.create(
+        title="Article with a permission-aware edit link",
+        slug="article-with-permission-aware-edit-link",
+        body="Article body",
+        wordpress_url="https://iubase.com/article-with-permission-aware-edit-link/",
+        wordpress_id=8090,
+        published_at=timezone.now(),
+    )
+    page = sync_article_to_wagtail(article)
+    edit_url = reverse("wagtailadmin_pages:edit", args=[page.pk])
+
+    response = client.get(f"/{page.slug}/")
+    assert response.status_code == 200
+    assert edit_url.encode() not in response.content
+
+    unauthorized_user = get_user_model().objects.create_user(
+        username="news-reader",
+        email="reader@example.com",
+        password="password",
+    )
+    client.force_login(unauthorized_user)
+    response = client.get(f"/{page.slug}/")
+    assert edit_url.encode() not in response.content
+
+    editor = get_user_model().objects.create_user(
+        username="news-page-editor",
+        email="editor@example.com",
+        password="password",
+    )
+    editor_group = Group.objects.create(name="Article Page Editors")
+    editor.groups.add(editor_group)
+    change_page = Permission.objects.get(
+        content_type__app_label="wagtailcore",
+        codename="change_page",
+    )
+    site_root = Page.objects.get(pk=Site.objects.get(is_default_site=True).root_page_id)
+    GroupPagePermission.objects.create(
+        group=editor_group,
+        page=site_root,
+        permission=change_page,
+    )
+
+    client.force_login(editor)
+    response = client.get(f"/{page.slug}/")
+
+    assert response.status_code == 200
+    assert (
+        f'<a class="edit-button" href="{edit_url}" target="_blank" '
+        'rel="noopener">Edit Article</a>'
+    ).encode() in response.content
+
+
+@pytest.mark.django_db
+def test_internal_wagtail_page_link_uses_the_target_page_url(client):
+    site = Site.objects.get(is_default_site=True)
+    root_page = Page.objects.get(pk=site.root_page_id)
+    target_page = root_page.add_child(
+        instance=ArticlePage(
+            title="Internal link target",
+            slug="internal-link-target",
+            body="Target page body",
+        )
+    )
+    target_page.save_revision().publish()
+    source_page = root_page.add_child(
+        instance=ArticlePage(
+            title="Internal link source",
+            slug="internal-link-source",
+            body=(
+                '<p><a linktype="page" id="'
+                f'{target_page.pk}'
+                '">Read the related article</a></p>'
+            ),
+        )
+    )
+    source_page.save_revision().publish()
+
+    response = client.get(f"/{source_page.slug}/")
+
+    assert response.status_code == 200
+    assert (
+        f'<a href="/{target_page.slug}/">Read the related article</a>'.encode()
+        in response.content
+    )
 
 
 @pytest.mark.django_db

@@ -9,6 +9,9 @@
 <div class="column-12 clear-both">
   <div class="column-3"></div>
   <article class="column-6">
+    {% if edit_url %}
+      <a class="edit-button" href="{{ edit_url }}" target="_blank" rel="noopener">Edit Article</a>
+    {% endif %}
     {% if page.featured_image_url %}
       <img class="article-featured-image" src="{{ page.featured_image_url }}" alt="{{ page.title }}">
     {% endif %}

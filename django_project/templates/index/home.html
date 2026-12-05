@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}IUBase | Indiana Hoosiers Baseball{% endblock %}
+
+{% block header %}<h1>IUBase: Indiana Hoosiers Baseball</h1>{% endblock %}
+
+{% block content %}
+<main class="home-content">
+  <section class="home-intro">
+    <p class="home-kicker">Independent Hoosier baseball coverage</p>
+    <h2>Follow the Hoosiers all season long.</h2>
+    <p>News, live game coverage, player information, and Big Ten baseball resources from IUBase.</p>
+    <a class="home-primary-link" href="{% url 'news:index' %}">Read the latest news</a>
+  </section>
+
+  <section class="home-apps" aria-labelledby="home-apps-heading">
+    <h2 id="home-apps-heading">Explore IUBase</h2>
+    <div class="home-app-grid">
+      <a class="home-app-card" href="{% url 'news:index' %}">
+        <h3>News</h3>
+        <p>Articles, interviews, and Talking Hoosier Baseball episodes.</p>
+      </a>
+      <a class="home-app-card" href="{% url 'games' %}">
+        <h3>Live Game Blogs</h3>
+        <p>Follow the game with live updates and scorekeeping.</p>
+      </a>
+      <a class="home-app-card" href="{% url 'pt_index' %}">
+        <h3>Player Tracking</h3>
+        <p>Explore rosters, player histories, and transactions.</p>
+      </a>
+      <a class="home-app-card" href="{% url 'conf_index' %}">
+        <h3>Conference</h3>
+        <p>Find Big Ten schedules, standings, and conference resources.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="home-latest" aria-labelledby="home-latest-heading">
+    <h2 id="home-latest-heading">Latest News</h2>
+    <div class="home-news-grid">
+      {% for article in latest_articles %}
+        <article class="home-news-card">
+          {% if article.featured_image_url %}
+            <a href="/{{ article.slug }}/">
+              <img src="{{ article.featured_image_url }}" alt="{{ article.title }}">
+            </a>
+          {% endif %}
+          <h3><a href="/{{ article.slug }}/">{{ article.title }}</a></h3>
+          <p>{{ article.published_at|date:"F j, Y" }}</p>
+        </article>
+      {% empty %}
+        <p>No articles have been published yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

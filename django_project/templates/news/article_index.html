@@ -9,7 +9,10 @@
   <div class="column-3"></div>
   <main class="column-6">
     {% for article in articles %}
-      <article>
+      <article class="news-index-card">
+        {% if article.featured_image_url %}
+          <img class="news-index-image" src="{{ article.featured_image_url }}" alt="{{ article.title }}">
+        {% endif %}
         <h2><a href="/{{ article.slug }}/">{{ article.title }}</a></h2>
         {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
         <p>{{ article.published_at|date:"F j, Y" }}</p>

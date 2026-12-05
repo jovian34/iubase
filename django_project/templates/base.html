@@ -31,13 +31,14 @@
         <div class="column-3"></div>
 
         <div class="column-6">
-          <a href="{% url "index" %}">
+          <a href="/">
             <img id="iubase-logo" src="https://live.staticflickr.com/65535/53826570535_5ea23e55bc_c.jpg">
           </a>{% block header %}<h1>iubase.com Apps</h1>{% endblock %}
         </div>
 
         <div class="column-3">
-          <button class="fade-me-in-5s"><a href="https://iubase.com" target="_blank">iubase.com</a></button>
+          <button class="fade-me-in-5s"><a href="/">Home</a></button>
+          <button class="fade-me-in-2s"><a href="{% url 'news:index' %}">News</a></button>
           <button class="fade-me-in-2s"><a href="{% url "games" %}">Live Game Blogs</a></button>
           <button class="fade-me-in-2s"><a href="{% url "pt_index" %}">Player Tracking</a></button>
           <button class="fade-me-in-2s"><a href="{% url "conf_index" %}">Conference</a></button>
@@ -53,7 +54,11 @@
 
     <div id="footerWrapper" class="clear-both">
       <footer>
-          <p>Copyright &#169;{% this_year %} <a href="{% url 'index' %}">iubase.com</a></p>
+          <p>Copyright &#169;{% this_year %} <a href="/">iubase.com</a></p>
+            <nav class="footer-navigation" aria-label="Site links">
+              <a href="{% url 'news:index' %}">Browse all news</a>
+              <a href="{% url 'about' %}">About IUBase</a>
+            </nav>
             <hr>
             {% if user.is_authenticated %}
             <p>Welcome, {{ user.first_name }}!</p>

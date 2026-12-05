@@ -1,20 +1,36 @@
 import pytest
 import os
+from django.urls import reverse
 from index import models as index_models
 
 
-def test_index_redirect(client):
+@pytest.mark.django_db
+def test_homepage_renders_at_the_site_root(client):
     response = client.get("")
-    assert response.status_code == 302
+    assert response.status_code == 200
 
 
 @pytest.mark.django_db
-def test_redirect_goes_to_index(client):
-    response = client.get("", follow=True)
+def test_homepage_links_to_news_and_existing_apps(client):
+    response = client.get("")
     assert response.status_code == 200
-    assert "Application Index" in str(response.content)
-    assert "Live Game Blogs" in str(response.content)
-    assert "Player Tracking" in str(response.content)
+    for route_name in (
+        "news:index",
+        "games",
+        "pt_index",
+        "conf_index",
+    ):
+        assert f'href="{reverse(route_name)}"'.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_shared_footer_links_to_news_and_about_on_multiple_pages(client):
+    for path in ("/", reverse("news:index"), reverse("about")):
+        response = client.get(path)
+        assert response.status_code == 200
+        footer = response.content.split(b"<footer>", 1)[1].split(b"</footer>", 1)[0]
+        assert b'<a href="/news/">Browse all news</a>' in footer
+        assert b'<a href="/about/">About IUBase</a>' in footer
 
 
 def test_robot_dot_txt_renders(client):

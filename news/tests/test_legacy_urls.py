@@ -29,6 +29,27 @@ def test_news_index_lists_published_articles_newest_first(client):
 
 
 @pytest.mark.django_db
+def test_news_index_renders_featured_images(client):
+    Article.objects.create(
+        title="Article with a news thumbnail",
+        slug="article-with-a-news-thumbnail",
+        body="Article body",
+        wordpress_url="https://iubase.com/article-with-a-news-thumbnail/",
+        published_at="2026-11-01T12:00:00-04:00",
+        featured_image_url="https://cdn.example/news-thumbnail.jpg",
+    )
+
+    response = client.get(reverse("news:index"))
+
+    assert response.status_code == 200
+    assert (
+        '<img class="news-index-image" '
+        'src="https://cdn.example/news-thumbnail.jpg" '
+        'alt="Article with a news thumbnail">'
+    ).encode() in response.content
+
+
+@pytest.mark.django_db
 def test_news_index_links_to_percent_encoded_wordpress_slug(client):
     Article.objects.create(
         title="A post with encoded punctuation",

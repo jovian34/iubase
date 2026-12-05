@@ -125,7 +125,7 @@ def podcast_feed(request):
     return HttpResponse(xml, content_type="application/rss+xml; charset=utf-8")
 
 
-def article_index(request):
+def get_published_articles():
     wagtail_articles = list(
         ArticlePage.objects.live()
         .filter(published_at__isnull=False)
@@ -144,7 +144,15 @@ def article_index(request):
     articles = wagtail_articles + legacy_articles
     articles.sort(key=lambda article: article.title)
     articles.sort(key=lambda article: article.published_at, reverse=True)
-    return render(request, "news/article_index.html", {"articles": articles})
+    return articles
+
+
+def article_index(request):
+    return render(
+        request,
+        "news/article_index.html",
+        {"articles": get_published_articles()},
+    )
 
 
 def wordpress_id_redirect(request):

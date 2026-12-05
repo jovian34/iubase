@@ -125,6 +125,107 @@ a.edit-button {
     border: 1px solid var(--red);
 }
 
+.home-content {
+    clear: both;
+    display: flow-root;
+    margin: 0 auto;
+    max-width: 1100px;
+    padding: 1rem;
+}
+
+.home-intro {
+    background: var(--cream);
+    border-bottom: 4px solid var(--crimson);
+    margin: 1rem 0 2rem;
+    padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.home-kicker {
+    color: var(--crimson);
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.home-intro h2 {
+    font-family: var(--font-head);
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    margin: .25rem 0 .75rem;
+}
+
+.home-primary-link,
+.home-app-card {
+    border: 2px solid var(--crimson);
+    display: inline-block;
+    padding: .8rem 1rem;
+}
+
+.home-primary-link {
+    background: var(--crimson);
+    color: var(--white) !important;
+    font-family: var(--font-text);
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: .5rem;
+}
+
+.home-app-grid,
+.home-news-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.home-app-card {
+    background: var(--cream);
+    display: block;
+    min-height: 150px;
+}
+
+.home-app-card h3 {
+    font-family: var(--font-head);
+    margin-top: 0;
+}
+
+.home-latest {
+    margin-top: 2.5rem;
+}
+
+.home-apps > h2,
+.home-latest > h2 {
+    background: var(--cream);
+    padding: .6rem .8rem;
+}
+
+.home-news-card,
+.news-index-card {
+    background: var(--cream);
+    border: 1px solid var(--grey);
+    padding: .8rem;
+}
+
+.home-news-card img,
+.news-index-image {
+    aspect-ratio: 16 / 9;
+    display: block;
+    object-fit: cover;
+    width: 100%;
+}
+
+.news-index-card {
+    margin: 1rem 0;
+}
+
+.footer-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    font-family: var(--font-text);
+    font-size: 1rem;
+    gap: 1.25rem;
+    justify-content: center;
+    margin: .75rem 0;
+}
+
 .record-actions {
     align-items: center;
     display: flex;

@@ -1,9 +1,14 @@
 import pytest
 import os
 from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 from index import models as index_models
+
+
+def test_primary_site_domain_is_allowed():
+    assert "iubase.com" in settings.ALLOWED_HOSTS
 
 
 @pytest.mark.django_db

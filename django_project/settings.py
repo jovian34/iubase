@@ -15,6 +15,7 @@ DEBUG = bool(int(os.environ.get("DEVELOP")))
 
 ALLOWED_HOSTS = [
     "localhost",
+    "iubase.com",
     "apps.iubase.com",
     "159.203.11.18",
 ]
@@ -22,6 +23,7 @@ if bool(int(os.environ.get("DEVELOP"))):
     ALLOWED_HOSTS = [
         "localhost",
         "127.0.0.1",
+        "iubase.com",
     ]
 
 INSTALLED_APPS = [
@@ -215,7 +217,7 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "OPTIONS": {
-            "host": "mail.iubase.com",
+            "host": "smtppro.zoho.com",
             "use_tls": True,
             # port is not needed: it defaults to 587 with use_tls True.
             "username": os.environ.get("EMAIL_HOST_USER"),

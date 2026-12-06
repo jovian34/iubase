@@ -15,6 +15,7 @@ DEBUG = bool(int(os.environ.get("DEVELOP")))
 
 ALLOWED_HOSTS = [
     "localhost",
+    "iubase.com",
     "apps.iubase.com",
     "159.203.11.18",
 ]
@@ -22,6 +23,7 @@ if bool(int(os.environ.get("DEVELOP"))):
     ALLOWED_HOSTS = [
         "localhost",
         "127.0.0.1",
+        "iubase.com",
     ]
 
 INSTALLED_APPS = [
@@ -31,6 +33,22 @@ INSTALLED_APPS = [
     "player_tracking",
     "accounts",
     "conference",
+    "news",
+    "storages",
+    "django.contrib.postgres",
+    "modelcluster",
+    "taggit",
+    "wagtail.contrib.forms",
+    "wagtail.contrib.redirects",
+    "wagtail.embeds",
+    "wagtail.sites",
+    "wagtail.users",
+    "wagtail.snippets",
+    "wagtail.documents",
+    "wagtail.images",
+    "wagtail.search",
+    "wagtail.admin",
+    "wagtail",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -46,6 +64,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "django_project.middleware.RedirectLegacyAppsHostMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -54,6 +73,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    "wagtail.contrib.redirects.middleware.RedirectMiddleware",
 ]
 
 ROOT_URLCONF = "django_project.urls"
@@ -69,12 +89,48 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "django_project.context_processors.site_metadata",
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = "django_project.wsgi.application"
+
+WAGTAIL_SITE_NAME = "IUBase"
+WAGTAILADMIN_BASE_URL = "https://iubase.com"
+WAGTAILEMBEDS_FINDERS = [
+    {"class": "news.embed_finders.FlickrShortUrlFinder"},
+    {"class": "wagtail.embeds.finders.oembed"},
+]
+
+SPACES_REGION = os.environ.get("SPACES_REGION", "tor1")
+SPACES_BUCKET_NAME = os.environ.get("SPACES_BUCKET_NAME", "adrastea")
+SPACES_CDN_DOMAIN = os.environ.get(
+    "SPACES_CDN_DOMAIN",
+    f"{SPACES_BUCKET_NAME}.{SPACES_REGION}.cdn.digitaloceanspaces.com",
+)
+MEDIA_URL = f"https://{SPACES_CDN_DOMAIN}/media/"
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": os.environ.get("SPACES_ACCESS_KEY_ID"),
+            "secret_key": os.environ.get("SPACES_SECRET_ACCESS_KEY"),
+            "bucket_name": SPACES_BUCKET_NAME,
+            "region_name": SPACES_REGION,
+            "endpoint_url": f"https://{SPACES_REGION}.digitaloceanspaces.com",
+            "custom_domain": SPACES_CDN_DOMAIN,
+            "location": "media",
+            "querystring_auth": False,
+            "file_overwrite": False,
+            "default_acl": "public-read",
+        },
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
 
 DATABASES = {
     "default": {
@@ -161,7 +217,7 @@ MAILERS = {
     "default": {
         "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
         "OPTIONS": {
-            "host": "mail.iubase.com",
+            "host": "smtppro.zoho.com",
             "use_tls": True,
             # port is not needed: it defaults to 587 with use_tls True.
             "username": os.environ.get("EMAIL_HOST_USER"),

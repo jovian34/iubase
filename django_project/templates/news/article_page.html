@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{% block title %}{{ page.title }}{% endblock %}
+
+{% block meta %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta name="description" content="{{ meta_description }}">
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% if page.featured_image_url %}
+      <meta property="og:image" content="{{ page.featured_image_url }}">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:image" content="{{ page.featured_image_url }}">
+    {% else %}
+      <meta name="twitter:card" content="summary">
+    {% endif %}
+    <meta name="twitter:title" content="{{ page.title }}">
+    <meta name="twitter:description" content="{{ meta_description }}">
+{% endblock %}
+
+{% block header %}<h1>{{ page.title }}</h1>{% endblock %}
+
+{% block content %}
+<div class="column-12 clear-both">
+  <div class="column-3"></div>
+  <article class="column-6">
+    {% if edit_url %}
+      <a class="edit-button" href="{{ edit_url }}" target="_blank" rel="noopener">Edit Article</a>
+    {% endif %}
+    {% if page.featured_image_url %}
+      <img class="article-featured-image" src="{{ page.featured_image_url }}" alt="{{ page.title }}">
+    {% endif %}
+    {% if page.byline or page.published_at %}<p class="article-meta">{% if page.byline %}By {{ page.byline }}{% endif %}{% if page.byline and page.published_at %} <span aria-hidden="true">•</span> {% endif %}{% if page.published_at %}{{ page.published_at|date:"F j, Y" }}{% endif %}</p>{% endif %}
+    <div class="article-body">{{ page.body|richtext }}</div>
+    {% if page.should_render_podcast_player %}
+      <audio controls preload="none" src="{{ page.podcast_audio_url }}">
+        <a href="{{ page.podcast_audio_url }}">Download audio</a>
+      </audio>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}

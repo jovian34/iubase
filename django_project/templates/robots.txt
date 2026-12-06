@@ -85,3 +85,5 @@ Allow: /
 
 User-agent: *
 Disallow: /
+
+Sitemap: https://iubase.com/sitemap.xml

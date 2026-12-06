@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }}{% endblock %}
+
+{% block header %}<h1>{{ article.title }}</h1>{% endblock %}
+
+{% block content %}
+<div class="column-12 clear-both">
+  <div class="column-3"></div>
+  <article class="column-6">
+    {% if article.featured_image_url %}
+      <img class="article-featured-image" src="{{ article.featured_image_url }}" alt="{{ article.title }}">
+    {% endif %}
+    <div class="article-body">
+      {{ article.body|safe }}
+    </div>
+  </article>
+</div>
+{% endblock %}

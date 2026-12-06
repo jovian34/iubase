@@ -1,25 +1,102 @@
 import pytest
 import os
+from django.contrib.auth import get_user_model
+from django.conf import settings
+from django.test import override_settings
+from django.urls import reverse
 from index import models as index_models
 
 
-def test_index_redirect(client):
-    response = client.get("")
-    assert response.status_code == 302
+def test_primary_site_domain_is_allowed():
+    assert "iubase.com" in settings.ALLOWED_HOSTS
 
 
 @pytest.mark.django_db
-def test_redirect_goes_to_index(client):
-    response = client.get("", follow=True)
+def test_homepage_renders_at_the_site_root(client):
+    response = client.get("")
     assert response.status_code == 200
-    assert "Application Index" in str(response.content)
-    assert "Live Game Blogs" in str(response.content)
-    assert "Player Tracking" in str(response.content)
+
+
+@pytest.mark.django_db
+def test_player_tracking_and_conference_pages_have_shared_social_metadata(client):
+    pages = (
+        ("/player_tracking/", "Player Tracking"),
+        ("/conference/index/", "B1G Conference Apps"),
+    )
+
+    for path, title in pages:
+        response = client.get(path)
+        content = response.content.decode()
+
+        assert response.status_code == 200
+        assert f'<link rel="canonical" href="https://iubase.com{path}">' in content
+        assert f'<meta property="og:title" content="{title}">' in content
+        assert '<meta property="og:type" content="website">' in content
+        assert '<meta name="twitter:card" content="summary_large_image">' in content
+
+
+@pytest.mark.django_db
+def test_homepage_links_to_news_and_existing_apps(client):
+    response = client.get("")
+    assert response.status_code == 200
+    for route_name in (
+        "news:index",
+        "games",
+        "pt_index",
+        "conf_index",
+    ):
+        assert f'href="{reverse(route_name)}"'.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_shared_footer_links_to_news_and_about_on_multiple_pages(client):
+    for path in ("/", reverse("news:index"), reverse("about")):
+        response = client.get(path)
+        assert response.status_code == 200
+        footer = response.content.split(b"<footer>", 1)[1].split(b"</footer>", 1)[0]
+        assert b'<a href="/news/">Browse all news</a>' in footer
+        assert b'<a href="/about/">About IUBase</a>' in footer
+
+
+@pytest.mark.django_db
+def test_about_page_logs_anonymous_visit(client):
+    response = client.get(reverse("about"))
+
+    assert response.status_code == 200
+    assert index_models.TrafficCounter.objects.filter(page="About IUBase").exists()
+
+
+@pytest.mark.django_db
+def test_authenticated_non_editor_visit_is_logged(client):
+    reader = get_user_model().objects.create_user(
+        username="signed-in-reader",
+        email="reader@example.com",
+        password="password",
+    )
+    client.force_login(reader)
+
+    response = client.get(reverse("about"))
+
+    assert response.status_code == 200
+    assert index_models.TrafficCounter.objects.filter(page="About IUBase").exists()
+
+
+@pytest.mark.django_db
+@override_settings(ALLOWED_HOSTS=["apps.iubase.com"])
+def test_legacy_apps_host_redirects_to_https_site_preserving_path_and_query(client):
+    response = client.get(
+        "/news/?source=apps-home",
+        HTTP_HOST="apps.iubase.com",
+    )
+
+    assert response.status_code == 301
+    assert response["Location"] == "https://iubase.com/news/?source=apps-home"
 
 
 def test_robot_dot_txt_renders(client):
     response = client.get("/robots.txt")
     assert "Perplexity-User" in str(response.content)
+    assert b"Sitemap: https://iubase.com/sitemap.xml" in response.content
     assert response.status_code == 200
     assert response["content-type"] == "text/plain"
 

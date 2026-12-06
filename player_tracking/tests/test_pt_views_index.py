@@ -4,6 +4,7 @@ from datetime import date
 from unittest.mock import Mock
 
 from accounts.tests.fixtures import logged_user_schwarbs
+from index import models as index_models
 from live_game_blog.tests.fixtures.teams import teams
 from player_tracking.models import AnnualRoster
 from player_tracking.tests.fixtures.annual_rosters import annual_rosters
@@ -69,6 +70,7 @@ def test_pt_index_hides_red_belt_entry_link_without_permission(
     red_belt_entry_url = reverse("red_belt_entry", args=[this_year])
     assert response.status_code == 200
     assert f'href="{red_belt_entry_url}"' not in response.content.decode()
+    assert index_models.TrafficCounter.objects.filter(page="Player Tracking").exists()
 
 
 @pytest.mark.django_db

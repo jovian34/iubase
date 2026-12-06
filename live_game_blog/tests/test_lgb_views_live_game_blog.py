@@ -17,6 +17,7 @@ from live_game_blog.tests.fixtures.scoreboards import scoreboards
 from conference.tests.fixtures.conf_teams import conf_teams
 from conference.tests.fixtures.conferences import conferences
 from django_project.tests import clean_text
+from index import models as index_models
 
 from live_game_blog.views import live_game_blog
 from live_game_blog import models as lgb_models
@@ -26,7 +27,15 @@ this_year = datetime.today().year
 
 
 @pytest.mark.django_db
-def test_live_single_game_blog_page_renders(client, games, scoreboards, entries, conf_teams, conferences):
+def test_live_single_game_blog_page_renders(
+    client,
+    games,
+    scoreboards,
+    entries,
+    conf_teams,
+    conferences,
+    logged_user_schwarbs,
+):
     response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
     assert response.status_code == 200
     assert "Joey" in response.content.decode()
@@ -36,6 +45,31 @@ def test_live_single_game_blog_page_renders(client, games, scoreboards, entries,
     assert "stats" in response.content.decode()
     assert "roster" in response.content.decode()
     assert "https://cdn.d1baseball.com/uploads/2023/12/21135542/southeastern-conference.png" in response.content.decode()
+    assert index_models.TrafficCounter.objects.filter(
+        page=str(games.iu_uk_mon)
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_live_game_blog_includes_canonical_and_social_preview_metadata(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    game = games.iu_uk_mon
+    game.featured_image = "https://cdn.example/iu-kentucky.jpg"
+    game.save()
+
+    response = client.get(reverse("live_game_blog", args=[game.pk]))
+    content = response.content.decode()
+    canonical_url = f"https://iubase.com{reverse('live_game_blog', args=[game.pk])}"
+
+    assert response.status_code == 200
+    assert f'<link rel="canonical" href="{canonical_url}">' in content
+    assert '<meta property="og:title" content="Indiana at Kentucky | IUBase Live Game Blog">' in content
+    assert '<meta property="og:type" content="article">' in content
+    assert f'<meta property="og:url" content="{canonical_url}">' in content
+    assert '<meta property="og:image" content="https://cdn.example/iu-kentucky.jpg">' in content
+    assert '<meta name="twitter:card" content="summary_large_image">' in content
+    assert '<meta name="description" content="Live coverage of Indiana at Kentucky from IUBase.">' in content
 
 
 @pytest.mark.django_db

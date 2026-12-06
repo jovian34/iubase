@@ -15,13 +15,38 @@ def index(request):
 
 
 def save_traffic_data(request, page):
-    if not request.user.is_authenticated:
-        traffic = index_models.TrafficCounter.objects.create(
-            page=page,
-            ip=get_client_ip(request),
-            user_agent=request.headers.get("user-agent"),
+    if user_can_edit_news_articles(request.user):
+        return
+
+    index_models.TrafficCounter.objects.create(
+        page=page,
+        ip=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
+    )
+
+
+def user_can_edit_news_articles(user):
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser or user.has_perm("wagtailcore.change_page"):
+        return True
+
+    from news.models_wagtail import ArticlePage
+    from wagtail.models import GroupPagePermission
+
+    page_permission_paths = (
+        GroupPagePermission.objects.filter(
+            group__user=user,
+            permission__content_type__app_label="wagtailcore",
+            permission__codename="change_page",
         )
-        traffic.save()
+        .select_related("page")
+        .values_list("page__path", flat=True)
+    )
+    return any(
+        ArticlePage.objects.filter(path__startswith=permission_path).exists()
+        for permission_path in page_permission_paths
+    )
 
 
 def get_client_ip(request):

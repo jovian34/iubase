@@ -2,9 +2,17 @@ from urllib.parse import quote
 
 from django import shortcuts
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponsePermanentRedirect
 
 from index.views import save_traffic_data
+
+
+def django_admin_google_login(request):
+    return redirect_to_login(
+        request.GET.get("next", "/"),
+        login_url=settings.LOGIN_URL,
+    )
 
 
 def index(request):

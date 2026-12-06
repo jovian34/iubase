@@ -1,5 +1,6 @@
 import pytest
 import os
+from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth import get_user_model
 from django.conf import settings
 from django.test import override_settings
@@ -105,6 +106,21 @@ def test_robot_dot_txt_renders(client):
 def test_django_admin_renders(admin_client):
     response = admin_client.get(f"/{os.getenv('ADMIN_WORD')}/")
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_unauthenticated_django_admin_access_uses_google_login(client):
+    admin_path = os.getenv("ADMIN_WORD", "admin").strip("/") or "admin"
+
+    response = client.get(f"/{admin_path}/", follow=True)
+
+    google_login_urls = [
+        urlsplit(url)
+        for url, _status in response.redirect_chain
+        if urlsplit(url).path == "/accounts/google/login/"
+    ]
+    assert google_login_urls
+    assert parse_qs(google_login_urls[0].query).get("next") == [f"/{admin_path}/"]
 
 
 @pytest.mark.django_db

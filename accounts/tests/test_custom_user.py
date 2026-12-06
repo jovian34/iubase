@@ -1,5 +1,6 @@
 import pytest
 import os
+from urllib.parse import urlsplit
 
 from accounts import models as acct_models
 
@@ -24,4 +25,7 @@ def test_set_check_passphrase(user_1):
 def test_admin_page_renders(client):
     response = client.get(f"/{os.getenv('ADMIN_WORD')}/", follow=True)
     assert response.status_code == 200
-    assert "apps_iubase" in str(response.content)
+    assert any(
+        urlsplit(url).path == "/accounts/google/login/"
+        for url, _status in response.redirect_chain
+    )

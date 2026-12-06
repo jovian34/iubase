@@ -73,6 +73,11 @@ urlpatterns = [
     path("player_tracking/", include("player_tracking.urls"), name="player_tracking"),
     path(f"{WAGTAIL_ADMIN_WORD}/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    path(
+        f"{os.getenv('ADMIN_WORD')}/login/",
+        views.django_admin_google_login,
+        name="django_admin_google_login",
+    ),
     path(f"{os.getenv('ADMIN_WORD')}/", admin.site.urls),
     path("", include("news.urls")),
     path("", include(wagtail_urls)),

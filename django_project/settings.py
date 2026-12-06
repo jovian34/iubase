@@ -199,6 +199,7 @@ SITE_ID = 1
 LOGIN_REDIRECT_URL = "index"
 
 LOGIN_URL = "/accounts/google/login/"
+WAGTAILADMIN_LOGIN_URL = LOGIN_URL
 
 ACCOUNT_LOGOUT_REDIRECT = "index"
 

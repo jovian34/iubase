@@ -2,6 +2,7 @@ import os
 from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -324,6 +325,18 @@ def test_wagtail_admin_uses_environment_configured_path(admin_client):
     response = admin_client.get(f"/{admin_path}/")
 
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_unauthenticated_wagtail_admin_access_uses_google_login(client):
+    admin_path = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
+
+    response = client.get(f"/{admin_path}/")
+
+    assert response.status_code == 302
+    location = urlsplit(response["Location"])
+    assert location.path == "/accounts/google/login/"
+    assert parse_qs(location.query).get("next") == [f"/{admin_path}/"]
 
 
 @pytest.mark.django_db

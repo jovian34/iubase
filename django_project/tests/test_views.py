@@ -60,6 +60,29 @@ def test_shared_footer_links_to_news_and_about_on_multiple_pages(client):
 
 
 @pytest.mark.django_db
+def test_shared_footer_has_accessible_social_links_with_icons(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    footer = response.content.split(b"<footer>", 1)[1].split(b"</footer>", 1)[0]
+
+    social_links = (
+        (b"https://x.com/iubase17", b"X"),
+        (b"https://www.instagram.com/iubase/", b"Instagram"),
+        (b"https://bsky.app/profile/iubase17.bsky.social", b"Bluesky"),
+        (
+            b"https://www.facebook.com/groups/1190112374390982",
+            b"Facebook",
+        ),
+    )
+    assert b'<nav class="social-navigation" aria-label="Social media">' in footer
+    for href, label in social_links:
+        assert b'href="' + href + b'"' in footer
+        assert b'aria-label="' + label + b'"' in footer
+    assert footer.count(b"<svg") == len(social_links)
+    assert footer.count(b'aria-hidden="true"') == len(social_links)
+
+
+@pytest.mark.django_db
 def test_about_page_logs_anonymous_visit(client):
     response = client.get(reverse("about"))
 

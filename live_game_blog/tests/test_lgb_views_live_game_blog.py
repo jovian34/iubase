@@ -51,6 +51,28 @@ def test_live_single_game_blog_page_renders(
 
 
 @pytest.mark.django_db
+def test_live_game_blog_includes_canonical_and_social_preview_metadata(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    game = games.iu_uk_mon
+    game.featured_image = "https://cdn.example/iu-kentucky.jpg"
+    game.save()
+
+    response = client.get(reverse("live_game_blog", args=[game.pk]))
+    content = response.content.decode()
+    canonical_url = f"https://iubase.com{reverse('live_game_blog', args=[game.pk])}"
+
+    assert response.status_code == 200
+    assert f'<link rel="canonical" href="{canonical_url}">' in content
+    assert '<meta property="og:title" content="Indiana at Kentucky | IUBase Live Game Blog">' in content
+    assert '<meta property="og:type" content="article">' in content
+    assert f'<meta property="og:url" content="{canonical_url}">' in content
+    assert '<meta property="og:image" content="https://cdn.example/iu-kentucky.jpg">' in content
+    assert '<meta name="twitter:card" content="summary_large_image">' in content
+    assert '<meta name="description" content="Live coverage of Indiana at Kentucky from IUBase.">' in content
+
+
+@pytest.mark.django_db
 def test_live_single_game_blog_page_renders_uniform_field_description(
     client, games, scoreboards, conf_teams, conferences
 ):

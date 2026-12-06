@@ -407,6 +407,32 @@ def test_public_article_renders_byline_and_date_on_one_line(client):
 
 
 @pytest.mark.django_db
+def test_public_article_includes_canonical_and_social_preview_metadata(client):
+    article = Article.objects.create(
+        title="A shareable IUBase article",
+        slug="shareable-iubase-article",
+        body="<p>A clear summary for readers sharing this article.</p>",
+        wordpress_url="https://iubase.com/shareable-iubase-article/",
+        wordpress_id=8112,
+        published_at=timezone.now(),
+        featured_image_url="https://cdn.example/shareable-featured.jpg",
+    )
+    page = sync_article_to_wagtail(article)
+
+    response = client.get(f"/{page.slug}/")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert '<link rel="canonical" href="https://iubase.com/shareable-iubase-article/">' in content
+    assert '<meta property="og:title" content="A shareable IUBase article">' in content
+    assert '<meta property="og:type" content="article">' in content
+    assert '<meta property="og:url" content="https://iubase.com/shareable-iubase-article/">' in content
+    assert '<meta property="og:image" content="https://cdn.example/shareable-featured.jpg">' in content
+    assert '<meta name="twitter:card" content="summary_large_image">' in content
+    assert '<meta name="description" content="A clear summary for readers sharing this article.">' in content
+
+
+@pytest.mark.django_db
 def test_news_index_lists_articles_created_directly_in_wagtail(client):
     page = Page.get_first_root_node().add_child(
         instance=ArticlePage(
@@ -423,6 +449,68 @@ def test_news_index_lists_articles_created_directly_in_wagtail(client):
     assert response.status_code == 200
     assert b"Wagtail authored article" in response.content
     assert b'href="/wagtail-authored-article/"' in response.content
+
+
+@pytest.mark.django_db
+def test_podcast_news_filter_lists_published_wagtail_episodes_only(client):
+    root = Page.get_first_root_node()
+    episode = root.add_child(
+        instance=ArticlePage(
+            title="Wagtail podcast episode",
+            slug="wagtail-podcast-episode-filter",
+            body="Episode body",
+            published_at=timezone.now(),
+            is_podcast_episode=True,
+        )
+    )
+    episode.save_revision().publish()
+    regular_story = root.add_child(
+        instance=ArticlePage(
+            title="Wagtail regular story",
+            slug="wagtail-regular-story-filter",
+            body="Story body",
+            published_at=timezone.now(),
+        )
+    )
+    regular_story.save_revision().publish()
+
+    response = client.get("/news/podcasts/")
+
+    assert response.status_code == 200
+    assert b"Wagtail podcast episode" in response.content
+    assert b"Wagtail regular story" not in response.content
+
+
+@pytest.mark.django_db
+def test_sitemap_lists_public_routes_and_published_articles_but_not_drafts(client):
+    article = Article.objects.create(
+        title="Sitemap published article",
+        slug="sitemap-published-article",
+        body="Article body",
+        wordpress_url="https://iubase.com/sitemap-published-article/",
+        wordpress_id=8111,
+        published_at=timezone.now(),
+    )
+    page = sync_article_to_wagtail(article)
+    draft = Page.get_first_root_node().add_child(
+        instance=ArticlePage(
+            title="Sitemap draft article",
+            slug="sitemap-draft-article",
+            body="Draft body",
+        )
+    )
+
+    response = client.get("/sitemap.xml")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert response["Content-Type"].startswith("application/xml")
+    assert "https://iubase.com/" in content
+    assert "https://iubase.com/news/" in content
+    assert "https://iubase.com/news/podcasts/" in content
+    assert "https://iubase.com/about/" in content
+    assert f"https://iubase.com/{page.slug}/" in content
+    assert draft.slug not in content
 
 
 @pytest.mark.django_db

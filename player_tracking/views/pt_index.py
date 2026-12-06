@@ -18,6 +18,8 @@ def view(request):
     ).exists()
     context = {
         "page_title": "Player Tracking",
+        "meta_title": "Player Tracking",
+        "meta_description": "Indiana Hoosiers baseball player rosters, statistics, and tracking tools from IUBase.",
         "this_year": str(this_year),
         "last_year": str(this_year - 1),
         "season_year": str(season_year),

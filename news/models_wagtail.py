@@ -1,8 +1,10 @@
 import re
 import uuid
 
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
+from django.utils.html import strip_tags
 from django.utils.text import slugify
 from urllib.parse import unquote
 from wagtail.admin.panels import FieldPanel
@@ -115,6 +117,10 @@ class ArticlePage(Page):
 
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
+        site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+        description = self.search_description or strip_tags(self.body or "")
+        context["canonical_url"] = f"{site_url}/{self.slug}/"
+        context["meta_description"] = " ".join(description.split())[:200]
         if request.user.is_authenticated and self.permissions_for_user(
             request.user
         ).can_edit():

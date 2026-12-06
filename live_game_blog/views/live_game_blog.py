@@ -1,4 +1,6 @@
 from django import http, shortcuts
+from django.conf import settings
+from django.urls import reverse
 
 from conference import models as conf_models
 from index.views import save_traffic_data
@@ -23,6 +25,18 @@ def view(request, game_pk):
         "away_conference": away_conference,
         "home_conference": home_conference,
     }
+    matchup_verb = "vs." if game.neutral_site else "at"
+    matchup = f"{game.away_team} {matchup_verb} {game.home_team}"
+    context.update(
+        {
+            "canonical_url": (
+                f"{settings.WAGTAILADMIN_BASE_URL.rstrip('/')}/"
+                f"{reverse('live_game_blog', args=[game.pk]).lstrip('/')}"
+            ),
+            "meta_title": f"{matchup} | IUBase Live Game Blog",
+            "meta_description": f"Live coverage of {matchup} from IUBase.",
+        }
+    )
     template_path = "live_game_blog/live_game_blog.html"
     save_traffic_data(request=request, page=context["game"].__str__())
     return shortcuts.render(request, template_path, context)

@@ -13,6 +13,24 @@ def test_homepage_renders_at_the_site_root(client):
 
 
 @pytest.mark.django_db
+def test_player_tracking_and_conference_pages_have_shared_social_metadata(client):
+    pages = (
+        ("/player_tracking/", "Player Tracking"),
+        ("/conference/index/", "B1G Conference Apps"),
+    )
+
+    for path, title in pages:
+        response = client.get(path)
+        content = response.content.decode()
+
+        assert response.status_code == 200
+        assert f'<link rel="canonical" href="https://iubase.com{path}">' in content
+        assert f'<meta property="og:title" content="{title}">' in content
+        assert '<meta property="og:type" content="website">' in content
+        assert '<meta name="twitter:card" content="summary_large_image">' in content
+
+
+@pytest.mark.django_db
 def test_homepage_links_to_news_and_existing_apps(client):
     response = client.get("")
     assert response.status_code == 200
@@ -73,6 +91,7 @@ def test_legacy_apps_host_redirects_to_https_site_preserving_path_and_query(clie
 def test_robot_dot_txt_renders(client):
     response = client.get("/robots.txt")
     assert "Perplexity-User" in str(response.content)
+    assert b"Sitemap: https://iubase.com/sitemap.xml" in response.content
     assert response.status_code == 200
     assert response["content-type"] == "text/plain"
 

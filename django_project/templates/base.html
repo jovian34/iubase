@@ -6,6 +6,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}iubase.com Apps{% endblock %}</title>
+    {% block meta %}
+      {% firstof meta_title "IUBase | Indiana Hoosiers Baseball" as social_title %}
+      <link rel="canonical" href="{{ canonical_url }}">
+      <meta name="description" content="{% if meta_description %}{{ meta_description }}{% else %}Indiana Hoosiers baseball news, live game coverage, and player information from IUBase.{% endif %}">
+      <meta property="og:title" content="{{ social_title }}">
+      <meta property="og:type" content="website">
+      <meta property="og:url" content="{{ canonical_url }}">
+      <meta property="og:description" content="{% if meta_description %}{{ meta_description }}{% else %}Indiana Hoosiers baseball news, live game coverage, and player information from IUBase.{% endif %}">
+      {% firstof meta_image default_social_image as social_image %}
+      <meta property="og:image" content="{{ social_image }}">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:title" content="{{ social_title }}">
+      <meta name="twitter:description" content="{% if meta_description %}{{ meta_description }}{% else %}Indiana Hoosiers baseball news, live game coverage, and player information from IUBase.{% endif %}">
+      <meta name="twitter:image" content="{{ social_image }}">
+    {% endblock %}
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

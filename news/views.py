@@ -2,10 +2,11 @@ from email.utils import format_datetime
 from xml.etree import ElementTree
 
 from django.conf import settings
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponsePermanentRedirect
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
@@ -126,11 +127,15 @@ def podcast_feed(request):
     return HttpResponse(xml, content_type="application/rss+xml; charset=utf-8")
 
 
-def get_published_articles():
+def get_published_articles(podcast_only=False):
+    wagtail_queryset = ArticlePage.objects.live().filter(published_at__isnull=False)
+    legacy_queryset = Article.objects.filter(published_at__isnull=False)
+    if podcast_only:
+        wagtail_queryset = wagtail_queryset.filter(is_podcast_episode=True)
+        legacy_queryset = legacy_queryset.filter(is_podcast_episode=True)
+
     wagtail_articles = list(
-        ArticlePage.objects.live()
-        .filter(published_at__isnull=False)
-        .order_by("-published_at", "title")
+        wagtail_queryset.order_by("-published_at", "title")
     )
     synced_wordpress_ids = set(
         ArticlePage.objects.filter(wordpress_id__isnull=False).values_list(
@@ -138,7 +143,7 @@ def get_published_articles():
         )
     )
     legacy_articles = list(
-        Article.objects.filter(published_at__isnull=False)
+        legacy_queryset
         .exclude(wordpress_id__in=synced_wordpress_ids)
         .order_by("-published_at", "title")
     )
@@ -150,11 +155,74 @@ def get_published_articles():
 
 def article_index(request):
     save_traffic_data(request, page="News Index")
+    page_obj = Paginator(get_published_articles(), 20).get_page(
+        request.GET.get("page")
+    )
+    site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     return render(
         request,
         "news/article_index.html",
-        {"articles": get_published_articles()},
+        {
+            "articles": page_obj.object_list,
+            "page_obj": page_obj,
+            "page_title": "IUBase News",
+            "canonical_url": f"{site_url}/news/",
+            "meta_description": (
+                "Latest Indiana Hoosiers baseball news and coverage from IUBase."
+            ),
+        },
     )
+
+
+def podcast_index(request):
+    save_traffic_data(request, page="Podcast Index")
+    page_obj = Paginator(
+        get_published_articles(podcast_only=True), 20
+    ).get_page(request.GET.get("page"))
+    site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    return render(
+        request,
+        "news/article_index.html",
+        {
+            "articles": page_obj.object_list,
+            "page_obj": page_obj,
+            "page_title": "Talking Hoosier Baseball",
+            "canonical_url": f"{site_url}/news/podcasts/",
+            "meta_description": "Podcast episodes and postgame media from IUBase.",
+            "social_image_url": (
+                "https://adrastea.tor1.cdn.digitaloceanspaces.com/"
+                "wp-content/uploads/2025/02/walk-off-square-zoom-1500.jpg"
+            ),
+        },
+    )
+
+
+def sitemap(request):
+    namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    paths = [
+        "/",
+        "/news/",
+        "/news/podcasts/",
+        "/about/",
+        "/conference/index/",
+        "/live_game_blog/",
+        "/player_tracking/",
+    ]
+    paths.extend(
+        f"/{quote(page.slug, safe='-')}/"
+        for page in ArticlePage.objects.live()
+        .filter(published_at__isnull=False)
+        .order_by("slug")
+    )
+
+    root = ElementTree.Element(f"{{{namespace}}}urlset")
+    for path in paths:
+        url = ElementTree.SubElement(root, f"{{{namespace}}}url")
+        ElementTree.SubElement(url, f"{{{namespace}}}loc").text = f"{site_url}{path}"
+
+    xml = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
+    return HttpResponse(xml, content_type="application/xml; charset=utf-8")
 
 
 def wordpress_id_redirect(request):

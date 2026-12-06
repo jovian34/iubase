@@ -1,5 +1,8 @@
 import pytest
+from datetime import timedelta
+from django.test import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from index import models as index_models
 from news.models import Article
@@ -27,7 +30,130 @@ def test_news_index_lists_published_articles_newest_first(client):
     assert response.status_code == 200
     content = response.content.decode()
     assert content.index(newer.title) < content.index(older.title)
+    assert b'href="/news/podcasts/">Podcast episodes</a>' in response.content
     assert index_models.TrafficCounter.objects.filter(page="News Index").exists()
+
+
+@pytest.mark.django_db
+def test_news_and_podcast_indexes_include_canonical_social_metadata(client):
+    index_pages = (
+        (
+            "/news/",
+            "IUBase News",
+            "Latest Indiana Hoosiers baseball news and coverage from IUBase.",
+        ),
+        (
+            "/news/podcasts/",
+            "Talking Hoosier Baseball",
+            "Podcast episodes and postgame media from IUBase.",
+        ),
+    )
+
+    for path, title, description in index_pages:
+        response = client.get(path)
+        content = response.content.decode()
+
+        assert response.status_code == 200
+        assert f'<link rel="canonical" href="https://iubase.com{path}">' in content
+        assert f'<meta property="og:title" content="{title}">' in content
+        assert '<meta property="og:type" content="website">' in content
+        assert f'<meta name="description" content="{description}">' in content
+
+
+@pytest.mark.django_db
+def test_podcast_news_filter_lists_only_published_podcast_episodes(client):
+    episode = Article.objects.create(
+        title="Published podcast episode",
+        slug="published-podcast-episode",
+        body="Episode body",
+        wordpress_url="https://iubase.com/published-podcast-episode/",
+        published_at="2026-10-01T12:00:00-04:00",
+        is_podcast_episode=True,
+    )
+    Article.objects.create(
+        title="Regular news story",
+        slug="regular-news-story",
+        body="Story body",
+        wordpress_url="https://iubase.com/regular-news-story/",
+        published_at="2026-10-02T12:00:00-04:00",
+    )
+    Article.objects.create(
+        title="Unpublished podcast episode",
+        slug="unpublished-podcast-episode",
+        body="Draft body",
+        wordpress_url="https://iubase.com/unpublished-podcast-episode/",
+        is_podcast_episode=True,
+    )
+
+    response = client.get("/news/podcasts/")
+
+    assert response.status_code == 200
+    assert b'href="/news/">All news</a>' in response.content
+    assert episode.title.encode() in response.content
+    assert b"Regular news story" not in response.content
+    assert b"Unpublished podcast episode" not in response.content
+    assert index_models.TrafficCounter.objects.filter(page="Podcast Index").exists()
+
+
+@pytest.mark.django_db
+def test_news_index_paginates_published_articles(client):
+    for index in range(21):
+        Article.objects.create(
+            title=f"Paginated news article {index:02d}",
+            slug=f"paginated-news-article-{index:02d}",
+            body="Article body",
+            wordpress_url=f"https://iubase.com/paginated-news-article-{index:02d}/",
+            published_at=timezone.now() - timedelta(days=index),
+        )
+
+    first_page = client.get("/news/")
+
+    assert first_page.status_code == 200
+    assert b"Paginated news article 00" in first_page.content
+    assert b"Paginated news article 19" in first_page.content
+    assert b"Paginated news article 20" not in first_page.content
+    assert b'href="/news/?page=2"' in first_page.content
+
+    second_page = client.get("/news/?page=2")
+
+    assert second_page.status_code == 200
+    assert b"Paginated news article 20" in second_page.content
+    assert b'href="/news/"' in second_page.content
+
+
+@pytest.mark.django_db
+def test_podcast_news_filter_paginates_podcast_episodes_only(client):
+    for index in range(21):
+        Article.objects.create(
+            title=f"Paginated podcast episode {index:02d}",
+            slug=f"paginated-podcast-episode-{index:02d}",
+            body="Episode body",
+            wordpress_url=f"https://iubase.com/paginated-podcast-episode-{index:02d}/",
+            published_at=timezone.now() - timedelta(days=index),
+            is_podcast_episode=True,
+        )
+    Article.objects.create(
+        title="Non-podcast story among podcasts",
+        slug="non-podcast-story-among-podcasts",
+        body="Story body",
+        wordpress_url="https://iubase.com/non-podcast-story-among-podcasts/",
+        published_at=timezone.now(),
+    )
+
+    first_page = client.get("/news/podcasts/")
+
+    assert first_page.status_code == 200
+    assert b"Paginated podcast episode 00" in first_page.content
+    assert b"Paginated podcast episode 19" in first_page.content
+    assert b"Paginated podcast episode 20" not in first_page.content
+    assert b"Non-podcast story among podcasts" not in first_page.content
+    assert b'href="/news/podcasts/?page=2"' in first_page.content
+
+    second_page = client.get("/news/podcasts/?page=2")
+
+    assert second_page.status_code == 200
+    assert b"Paginated podcast episode 20" in second_page.content
+    assert b'href="/news/podcasts/"' in second_page.content
 
 
 @pytest.mark.django_db
@@ -134,3 +260,44 @@ def test_legacy_wordpress_standings_urls_redirect_to_conference_app(client, lega
     assert response.status_code == 301
     assert response["Location"] == "/conference/index/"
     assert index_models.TrafficCounter.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("legacy_url", "destination"),
+    [
+        ("/talking-hoosierbaseball/", "/news/podcasts/"),
+        ("/?page_id=20", "/news/podcasts/"),
+        ("/category/talking-hoosierbaseball/", "/news/podcasts/"),
+        ("/future-hoosiers/", "/player_tracking/"),
+        ("/?page_id=302", "/player_tracking/"),
+        ("/hot-corner/", "/player_tracking/"),
+        ("/?page_id=21", "/player_tracking/"),
+        ("/hoosier-baseball-alumni-updated/", "/player_tracking/players/"),
+        ("/?page_id=604", "/player_tracking/players/"),
+        ("/contact/", "/about/"),
+        ("/?page_id=23", "/about/"),
+    ],
+)
+@pytest.mark.django_db
+def test_legacy_wordpress_app_pages_redirect_to_current_apps(
+    client, legacy_url, destination
+):
+    response = client.get(legacy_url)
+
+    assert response.status_code == 301
+    assert response["Location"] == destination
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+@pytest.mark.django_db
+@override_settings(SPACES_CDN_DOMAIN="cdn.example")
+def test_legacy_wordpress_upload_path_redirects_to_spaces_cdn(client, scheme):
+    response = client.get(
+        "/wp-content/uploads/2022/03/indiana-logo.png?version=2",
+        secure=(scheme == "https"),
+    )
+
+    assert response.status_code == 301
+    assert response["Location"] == (
+        "https://cdn.example/wp-content/uploads/2022/03/indiana-logo.png?version=2"
+    )

@@ -3,6 +3,23 @@
 
 {% block title %}{{ page.title }}{% endblock %}
 
+{% block meta %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta name="description" content="{{ meta_description }}">
+    <meta property="og:title" content="{{ page.title }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ canonical_url }}">
+    {% if page.featured_image_url %}
+      <meta property="og:image" content="{{ page.featured_image_url }}">
+      <meta name="twitter:card" content="summary_large_image">
+      <meta name="twitter:image" content="{{ page.featured_image_url }}">
+    {% else %}
+      <meta name="twitter:card" content="summary">
+    {% endif %}
+    <meta name="twitter:title" content="{{ page.title }}">
+    <meta name="twitter:description" content="{{ meta_description }}">
+{% endblock %}
+
 {% block header %}<h1>{{ page.title }}</h1>{% endblock %}
 
 {% block content %}

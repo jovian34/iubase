@@ -12,9 +12,53 @@ from django_project import views
 WAGTAIL_ADMIN_WORD = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
 
 urlpatterns = [
+    path(
+        "wp-content/uploads/<path:media_path>",
+        views.legacy_wordpress_media_redirect,
+        name="legacy_wordpress_media",
+    ),
     path("", views.index, name="index"),
     path("about/", views.about, name="about"),
+    path(
+        "contact/",
+        views.legacy_url_redirect,
+        {"destination": "/about/", "page_label": "Contact"},
+        name="legacy_contact",
+    ),
     path("standings/", views.legacy_standings, name="legacy_standings"),
+    path(
+        "talking-hoosierbaseball/",
+        views.legacy_url_redirect,
+        {"destination": "/news/podcasts/", "page_label": "Talking Hoosier Baseball"},
+        name="legacy_talking_hoosierbaseball",
+    ),
+    path(
+        "category/talking-hoosierbaseball/",
+        views.legacy_url_redirect,
+        {"destination": "/news/podcasts/", "page_label": "Podcast Category"},
+        name="legacy_podcast_category",
+    ),
+    path(
+        "future-hoosiers/",
+        views.legacy_url_redirect,
+        {"destination": "/player_tracking/", "page_label": "Future Hoosiers"},
+        name="legacy_future_hoosiers",
+    ),
+    path(
+        "hot-corner/",
+        views.legacy_url_redirect,
+        {"destination": "/player_tracking/", "page_label": "Hot Corner"},
+        name="legacy_hot_corner",
+    ),
+    path(
+        "hoosier-baseball-alumni-updated/",
+        views.legacy_url_redirect,
+        {
+            "destination": "/player_tracking/players/",
+            "page_label": "Hoosier Baseball Alumni",
+        },
+        name="legacy_hoosier_baseball_alumni",
+    ),
     path(
         "robots.txt",
         base.TemplateView.as_view(

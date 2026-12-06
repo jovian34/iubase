@@ -14,10 +14,16 @@ from wagtail.models import Page
 
 
 def _normalize_imported_body(body):
-    """Make WordPress's unclosed ``br`` tags safe for Wagtail's editor."""
-    return re.sub(
+    """Make WordPress void tags safe for Wagtail's rich text editor."""
+    body = re.sub(
         r"<br\b([^>]*)/?>",
         lambda match: f"<br{match.group(1).rstrip().rstrip('/')} />",
+        body,
+        flags=re.IGNORECASE,
+    )
+    return re.sub(
+        r"<img\b([^>]*)/?>",
+        lambda match: f"<img{match.group(1).rstrip().rstrip('/')} />",
         body,
         flags=re.IGNORECASE,
     )

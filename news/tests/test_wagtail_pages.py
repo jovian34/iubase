@@ -572,6 +572,27 @@ def test_wagtail_admin_can_edit_imported_body_with_unclosed_br_tag(admin_client)
 
 
 @pytest.mark.django_db
+def test_wagtail_admin_can_edit_imported_body_with_linked_image(admin_client):
+    article = Article.objects.create(
+        title="Imported article with a linked image",
+        slug="imported-article-with-linked-image",
+        body=(
+            '<p><a href="https://example.com/photo">'
+            '<img src="https://cdn.example/photo.jpg" alt="Photo"></a></p>'
+        ),
+        wordpress_url="https://iubase.com/imported-article-with-linked-image/",
+        wordpress_id=8013,
+        published_at=timezone.now(),
+    )
+    page = sync_article_to_wagtail(article)
+
+    admin_path = os.getenv("WAGTAIL_ADMIN_WORD", "cms").strip("/") or "cms"
+    response = admin_client.get(f"/{admin_path}/pages/{page.pk}/edit/")
+
+    assert response.status_code == 200
+
+
+@pytest.mark.django_db
 def test_encoded_legacy_article_slug_redirects_to_wagtail_slug(client):
     legacy_slug = "hoosier-baseball-in-the-news-%e2%80%a2-1-24-19"
     article = Article.objects.create(

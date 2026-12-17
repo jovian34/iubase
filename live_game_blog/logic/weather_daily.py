@@ -24,10 +24,7 @@ def get_and_set_weather_data_daily():
     )
     for game in games_two_to_seven_days_out:
         lat, long = location.get_lat_and_long_of_stadium(game)
-        start = int(game.first_pitch.timestamp())
-        api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1day?lat={lat}&lon={long}&start={start}&cnt=10&appid={api_key}&units=imperial"
-        data_dict = get_weather_data_dict(api_url)
-        forecast = get_daily_forecast_for_game(data_dict, game)
+        forecast = get_weather_data_more_than_one_week_out(game, lat, long, api_key)
         game.first_pitch_temp = forecast["temp"]["day"]
         game.first_pitch_feels_like = forecast["feels_like"]["day"]
         game.first_pitch_wind_speed = forecast["wind_speed"]
@@ -54,12 +51,48 @@ def get_weather_and_set_data_for_games_more_than_one_week_out(
 
 
 def get_weather_data_more_than_one_week_out(game, lat, long, api_key):
-    # The v4 daily timeline returns at most 10 records. Anchor the request at
-    # the game's UTC day and select the matching timestamp from its data list.
+    # The v4 daily timeline returns at most 10 records per page. Follow the
+    # service-provided pagination links until the requested day is found.
     start = int(game.first_pitch.timestamp())
     api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1day?lat={lat}&lon={long}&start={start}&cnt=10&units=imperial&appid={api_key}"
-    data_dict = get_weather_data_dict(api_url)
-    return get_daily_forecast_for_game(data_dict, game)
+    target_date = game.first_pitch.date()
+    seen_urls = set()
+    response_dates = []
+
+    while api_url and api_url not in seen_urls:
+        seen_urls.add(api_url)
+        data_dict = get_weather_data_dict(api_url)
+        response_dates.extend(
+            datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date().isoformat()
+            for day in data_dict.get("data", [])
+        )
+        matching_day = next(
+            (
+                day
+                for day in data_dict.get("data", [])
+                if datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date()
+                == target_date
+            ),
+            None,
+        )
+        if matching_day is not None:
+            return matching_day
+
+        page_dates = [
+            datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date()
+            for day in data_dict.get("data", [])
+        ]
+        if page_dates and target_date < min(page_dates):
+            api_url = data_dict.get("prev")
+        elif page_dates and target_date > max(page_dates):
+            api_url = data_dict.get("next")
+        else:
+            api_url = data_dict.get("next") or data_dict.get("prev")
+
+    raise ValueError(
+        f"No daily weather record returned for {target_date}; response dates: "
+        f"{response_dates}"
+    )
 
 
 def get_daily_forecast_for_game(data_dict, game):

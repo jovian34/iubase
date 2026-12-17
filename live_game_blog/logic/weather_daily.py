@@ -69,9 +69,8 @@ def get_daily_forecast_for_game(data_dict, game):
         (
             day
             for day in data_dict["data"]
-            if datetime.fromtimestamp(day["dt"], tz=timezone.UTC)
-            .astimezone(location_timezone)
-            .date() == target_date
+            if datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date()
+            == target_date
         ),
         None,
     )

@@ -62,9 +62,9 @@ def test_get_weather_for_game_over_one_week_and_render(
     assert fut_games.first_pitch_temp < 120
     assert fut_games.first_pitch_wind_speed
     assert fut_games.first_pitch_wind_angle is not None
-    assert "rain" in fut_games.first_pitch_weather_describe
+    assert fut_games.first_pitch_weather_describe
     response = client.get(urls.reverse("live_game_blog", args=[games.iu_uk_far_future.pk]))
-    assert "rain" in response.content.decode()
+    assert fut_games.first_pitch_weather_describe in response.content.decode()
     temp = floatformat(fut_games.first_pitch_temp, 0)
     expected = f"{temp}&deg;F"
     assert expected in response.content.decode()

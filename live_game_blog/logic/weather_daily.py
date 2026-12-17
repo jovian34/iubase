@@ -55,9 +55,24 @@ def get_weather_and_set_data_for_games_more_than_one_week_out(
 
 
 def get_weather_data_more_than_one_week_out(game, lat, long, api_key):
-    first_pitch = game.first_pitch.strftime("%Y-%m-%d")
-    api_url = f"https://api.openweathermap.org/data/3.0/onecall/day_summary?lat={lat}&lon={long}&date={first_pitch}&units=imperial&appid={api_key}"
-    return get_weather_data_dict(api_url)
+    # The v4 daily timeline returns at most 10 records. Anchor the request at
+    # the game's UTC day and select the matching timestamp from its data list.
+    start = int(game.first_pitch.timestamp())
+    api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1day?lat={lat}&lon={long}&start={start}&cnt=10&units=imperial&appid={api_key}"
+    data_dict = get_weather_data_dict(api_url)
+    target_date = game.first_pitch.date()
+    matching_day = next(
+        (
+            day
+            for day in data_dict["data"]
+            if datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date()
+            == target_date
+        ),
+        None,
+    )
+    if matching_day is None:
+        raise ValueError(f"No daily weather record returned for {target_date}")
+    return matching_day
 
 
 def get_weather_data_dict(api_url):
@@ -68,10 +83,10 @@ def get_weather_data_dict(api_url):
 
 def save_weather_data_more_than_one_week_out(game, data_dict):
     edit_game = lgb_models.Game.objects.get(pk=game.pk)
-    edit_game.first_pitch_temp = data_dict["temperature"]["afternoon"]
-    edit_game.first_pitch_wind_speed = data_dict["wind"]["max"]["speed"]
-    edit_game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(data_dict["wind"]["max"]["direction"])
-    make_description_from_predicted_rain(data_dict, edit_game)
+    edit_game.first_pitch_temp = data_dict["temp"]["day"]
+    edit_game.first_pitch_wind_speed = data_dict["wind_speed"]
+    edit_game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(data_dict["wind_deg"])
+    edit_game.first_pitch_weather_describe = data_dict["weather"][0]["description"]
     print(edit_game)
     edit_game.save()
 

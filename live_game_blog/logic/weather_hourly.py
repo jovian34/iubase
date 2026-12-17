@@ -18,16 +18,20 @@ def get_and_set_weather_data_hourly():
 
     for game in games_in_next_forty_seven_hours:
         lat, long = location.get_lat_and_long_of_stadium(game)
-        api_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={long}&exclude=current,minutely,alerts&appid={api_key}&units=imperial"
+        start = int(game.first_pitch.timestamp())
+        api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1h?lat={lat}&lon={long}&start={start}&cnt=48&appid={api_key}&units=imperial"
         data_dict = weather_daily.get_weather_data_dict(api_url)
-        delta = game.first_pitch - timezone.now()
-        hours_out = round(delta.total_seconds() / 3600)
-        game.first_pitch_temp = data_dict["hourly"][hours_out]["temp"]
-        game.first_pitch_feels_like = data_dict["hourly"][hours_out]["feels_like"]
-        game.first_pitch_wind_speed = data_dict["hourly"][hours_out]["wind_speed"]
-        game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(data_dict["hourly"][hours_out]["wind_deg"])
-        game.first_pitch_wind_gusts = data_dict["hourly"][hours_out]["wind_gust"]
-        game.first_pitch_weather_describe = data_dict["hourly"][hours_out]["weather"][
-            0
-        ]["description"]
+        target_hour = round(game.first_pitch.timestamp() / 3600) * 3600
+        forecast = next(
+            (hour for hour in data_dict["data"] if abs(hour["dt"] - target_hour) < 1800),
+            None,
+        )
+        if forecast is None:
+            raise ValueError(f"No hourly weather record returned for {game.first_pitch}")
+        game.first_pitch_temp = forecast["temp"]
+        game.first_pitch_feels_like = forecast["feels_like"]
+        game.first_pitch_wind_speed = forecast["wind_speed"]
+        game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(forecast["wind_deg"])
+        game.first_pitch_wind_gusts = forecast.get("wind_gust")
+        game.first_pitch_weather_describe = forecast["weather"][0]["description"]
         game.save()

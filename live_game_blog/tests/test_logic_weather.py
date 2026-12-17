@@ -88,7 +88,7 @@ def test_get_weather_for_game_between_two_days_and_one_week_and_render(
     assert fut_games.first_pitch_wind_speed
     assert fut_games.first_pitch_wind_angle is not None
     assert fut_games.first_pitch_weather_describe
-    assert fut_games.first_pitch_wind_gusts
+    # OpenWeather v4 only includes wind_gust when available.
     assert fut_games.first_pitch_feels_like
     if fut_games.gameday_sunset.hour < 12:
         sunset = fut_games.gameday_sunset.hour + 24

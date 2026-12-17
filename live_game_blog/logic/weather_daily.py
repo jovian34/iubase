@@ -1,6 +1,7 @@
 import math
 import os
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import requests
 from django.utils import timezone
@@ -23,19 +24,17 @@ def get_and_set_weather_data_daily():
     )
     for game in games_two_to_seven_days_out:
         lat, long = location.get_lat_and_long_of_stadium(game)
-        api_url = f"https://api.openweathermap.org/data/3.0/onecall?lat={lat}&lon={long}&exclude=current,minutely,alerts&appid={api_key}&units=imperial"
+        start = int(game.first_pitch.timestamp())
+        api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1day?lat={lat}&lon={long}&start={start}&cnt=10&appid={api_key}&units=imperial"
         data_dict = get_weather_data_dict(api_url)
-        delta = game.first_pitch - timezone.now()
-        days_out = math.floor(delta.total_seconds() / 86400)
-        game.first_pitch_temp = data_dict["daily"][days_out]["temp"]["day"]
-        game.first_pitch_feels_like = data_dict["daily"][days_out]["feels_like"]["day"]
-        game.first_pitch_wind_speed = data_dict["daily"][days_out]["wind_speed"]
-        game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(data_dict["daily"][days_out]["wind_deg"])
-        game.first_pitch_wind_gusts = data_dict["daily"][days_out]["wind_gust"]
-        game.first_pitch_weather_describe = data_dict["daily"][days_out]["summary"]
-        game.gameday_sunset = datetime.fromtimestamp(
-            data_dict["daily"][days_out]["sunset"], tz=timezone.UTC
-        )
+        forecast = get_daily_forecast_for_game(data_dict, game)
+        game.first_pitch_temp = forecast["temp"]["day"]
+        game.first_pitch_feels_like = forecast["feels_like"]["day"]
+        game.first_pitch_wind_speed = forecast["wind_speed"]
+        game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(forecast["wind_deg"])
+        game.first_pitch_wind_gusts = forecast.get("wind_gust")
+        game.first_pitch_weather_describe = forecast["weather"][0]["description"]
+        game.gameday_sunset = datetime.fromtimestamp(forecast["sunset"], tz=timezone.UTC)
         print(game.gameday_sunset)
         game.save()
 
@@ -60,18 +59,27 @@ def get_weather_data_more_than_one_week_out(game, lat, long, api_key):
     start = int(game.first_pitch.timestamp())
     api_url = f"https://api.openweathermap.org/data/4.0/onecall/timeline/1day?lat={lat}&lon={long}&start={start}&cnt=10&units=imperial&appid={api_key}"
     data_dict = get_weather_data_dict(api_url)
-    target_date = game.first_pitch.date()
+    return get_daily_forecast_for_game(data_dict, game)
+
+
+def get_daily_forecast_for_game(data_dict, game):
+    location_timezone = ZoneInfo(data_dict["timezone"])
+    target_date = game.first_pitch.astimezone(location_timezone).date()
     matching_day = next(
         (
             day
             for day in data_dict["data"]
-            if datetime.fromtimestamp(day["dt"], tz=timezone.UTC).date()
-            == target_date
+            if datetime.fromtimestamp(day["dt"], tz=timezone.UTC)
+            .astimezone(location_timezone)
+            .date() == target_date
         ),
         None,
     )
     if matching_day is None:
-        raise ValueError(f"No daily weather record returned for {target_date}")
+        raise ValueError(
+            f"No daily weather record returned for {target_date}; response dates: "
+            f"{[datetime.fromtimestamp(day['dt'], tz=timezone.UTC).isoformat() for day in data_dict['data']]}"
+        )
     return matching_day
 
 
@@ -84,9 +92,12 @@ def get_weather_data_dict(api_url):
 def save_weather_data_more_than_one_week_out(game, data_dict):
     edit_game = lgb_models.Game.objects.get(pk=game.pk)
     edit_game.first_pitch_temp = data_dict["temp"]["day"]
+    edit_game.first_pitch_feels_like = data_dict["feels_like"]["day"]
     edit_game.first_pitch_wind_speed = data_dict["wind_speed"]
     edit_game.first_pitch_wind_angle = wind.convert_wind_direction_to_opposite(data_dict["wind_deg"])
     edit_game.first_pitch_weather_describe = data_dict["weather"][0]["description"]
+    edit_game.first_pitch_wind_gusts = data_dict.get("wind_gust")
+    edit_game.gameday_sunset = datetime.fromtimestamp(data_dict["sunset"], tz=timezone.UTC)
     print(edit_game)
     edit_game.save()
 

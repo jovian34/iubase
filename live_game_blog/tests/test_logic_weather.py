@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from django.utils import timezone
 
 from django import urls
 from django.template.defaultfilters import floatformat
@@ -68,6 +69,28 @@ def test_get_weather_for_game_over_one_week_and_render(
     temp = floatformat(fut_games.first_pitch_temp, 0)
     expected = f"{temp}&deg;F"
     assert expected in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_get_weather_for_game_more_than_five_months_out(
+    games, stadiums, stadium_configs, home_stadium, scoreboards
+):
+    game = lgb_models.Game.objects.create(
+        home_team=games.iu_uk_far_future.home_team,
+        away_team=games.iu_uk_far_future.away_team,
+        neutral_site=False,
+        first_pitch=timezone.now() + timezone.timedelta(days=160),
+        stadium_config=stadium_configs.proud,
+    )
+
+    weather_daily.get_and_set_weather_data_daily()
+
+    game.refresh_from_db()
+    assert game.first_pitch_temp is not None
+    assert -30 < game.first_pitch_temp < 120
+    assert game.first_pitch_wind_speed is not None
+    assert game.first_pitch_wind_angle is not None
+    assert game.first_pitch_weather_describe
 
 
 @pytest.mark.django_db

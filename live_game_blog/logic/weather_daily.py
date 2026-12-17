@@ -61,9 +61,10 @@ def get_weather_data_more_than_one_week_out(game, lat, long, api_key):
 
 
 def get_weather_data_dict(api_url):
-    r = requests.get(api_url)
+    r = requests.get(api_url, timeout=30)
+    print(f"Weather API status: {r.status_code}; body: {r.text}")
+    r.raise_for_status()
     return r.json()
-
 
 def save_weather_data_more_than_one_week_out(game, data_dict):
     edit_game = lgb_models.Game.objects.get(pk=game.pk)

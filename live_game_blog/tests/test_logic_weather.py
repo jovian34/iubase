@@ -94,6 +94,37 @@ def test_get_weather_for_game_more_than_five_months_out(
 
 
 @pytest.mark.django_db
+def test_missing_long_range_daily_forecast_is_skipped(
+    games, stadium_configs, capsys, monkeypatch
+):
+    def missing_forecast(*args, **kwargs):
+        raise ValueError("No daily weather record returned for 2027-05-15")
+
+    monkeypatch.setattr(
+        weather_daily,
+        "get_weather_data_more_than_one_week_out",
+        missing_forecast,
+    )
+    games.iu_uk_far_future.neutral_site = True
+    games.iu_uk_far_future.stadium_config = stadium_configs.proud
+    games.iu_uk_far_future.save()
+    original_filter = weather_daily.lgb_models.Game.objects.filter
+
+    def only_test_game(*args, **kwargs):
+        return original_filter(pk=games.iu_uk_far_future.pk)
+
+    monkeypatch.setattr(weather_daily.lgb_models.Game.objects, "filter", only_test_game)
+
+    weather_daily.get_weather_and_set_data_for_games_more_than_one_week_out(
+        timezone.now() + timezone.timedelta(days=7), "test-api-key"
+    )
+
+    captured = capsys.readouterr()
+    assert "Skipping weather update" in captured.out
+    assert "No daily weather record returned for 2027-05-15" in captured.out
+
+
+@pytest.mark.django_db
 def test_get_weather_for_game_between_two_days_and_one_week_and_render(
     client,
     games, 

@@ -46,7 +46,11 @@ def get_weather_and_set_data_for_games_more_than_one_week_out(
     )
     for game in games_seven_days_out:
         lat, long = location.get_lat_and_long_of_stadium(game)
-        data_dict = get_weather_data_more_than_one_week_out(game, lat, long, api_key)
+        try:
+            data_dict = get_weather_data_more_than_one_week_out(game, lat, long, api_key)
+        except ValueError as exc:
+            print(f"Skipping weather update for {game}: {exc}")
+            continue
         save_weather_data_more_than_one_week_out(game, data_dict)
 
 

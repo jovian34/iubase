@@ -1,13 +1,13 @@
 [project]
 name = "iubase"
-version = "2026.12.16.2235"
+version = "2026.12.24.0844"
 requires-python = "==3.15.3"
 dependencies = [
     "asgiref==3.14.0",
     "bs4>=0.0.2",
     "coverage==7.18.0",
     "django==6.1.4",
-    "django-allauth[socialaccount]==65.23.1",
+    "django-allauth[socialaccount]==65.23.3",
     "django-storages[s3]==1.14.6",
     "execnet==2.1.2",
     "gunicorn==27.0.1",
@@ -16,8 +16,8 @@ dependencies = [
     "mutagen>=1.48.1",
     "packaging==26.4",
     "pluggy==1.7.0",
-    "psycopg==3.3.10",
-    "psycopg-binary==3.3.10",
+    "psycopg==3.3.11",
+    "psycopg-binary==3.3.11",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-django==4.14.0",
@@ -43,5 +43,5 @@ python_files = "test_*.py"
 
 [dependency-groups]
 dev = [
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
 ]

@@ -12,7 +12,33 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
-
+        {% for row in series_rows %}
+            <section>
+                <h2>{{ row.series.away_team }} at {{ row.series.home_team }}</h2>
+                <p>Series starts {{ row.series.start_date|date:"F j, Y" }}.</p>
+                {% if row.series.start_date > today %}
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="series" value="{{ row.series.pk }}">
+                        <label>
+                            <input type="radio" name="pick" value="{{ row.series.away_team_id }}" {% if row.pick.pick_id == row.series.away_team_id %}checked{% endif %}>
+                            {{ row.series.away_team }}
+                        </label>
+                        <label>
+                            <input type="radio" name="pick" value="{{ row.series.home_team_id }}" {% if row.pick.pick_id == row.series.home_team_id %}checked{% endif %}>
+                            {{ row.series.home_team }}
+                        </label>
+                        <button type="submit">Save pick</button>
+                    </form>
+                {% elif row.pick %}
+                    <p>Your pick: {{ row.pick.pick }}</p>
+                {% else %}
+                    <p>Pick locked.</p>
+                {% endif %}
+            </section>
+        {% empty %}
+            <p>No series are available for this season yet.</p>
+        {% endfor %}
     </div>
 </div>
 

@@ -34,3 +34,27 @@ class AddConferenceSeriesForm(forms.Form):
         self.fields["away_team"].queryset = lgb_models.Team.objects.filter(
             pk__in=pks
         ).order_by("team_name")
+
+
+class PickemRegistrationForm(forms.ModelForm):
+    favorite_team = forms.ModelChoiceField(
+        queryset=lgb_models.Team.objects.none(),
+        required=False,
+        empty_label="No favorite team",
+    )
+
+    class Meta:
+        model = conf_models.PickemRegisterAnnual
+        fields = ("display_name", "favorite_team", "thumbnail")
+
+    def __init__(self, *args, **kwargs):
+        spring_year = kwargs.pop("spring_year")
+        super().__init__(*args, **kwargs)
+        conference = conf_models.Conference.objects.get(abbrev="B1G")
+        members = conf_models.ConfTeam.objects.filter(
+            conference=conference,
+            fall_year_joined__lt=spring_year,
+        ).values_list("team_id", flat=True)
+        self.fields["favorite_team"].queryset = lgb_models.Team.objects.filter(
+            pk__in=members
+        ).distinct().order_by("team_name")

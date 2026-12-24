@@ -100,6 +100,18 @@ class PickemRegisterAnnual(models.Model):
     )
     spring_year = models.IntegerField()
     display_name = models.TextField()
+    favorite_team = models.ForeignKey(
+        lgb_models.Team,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pickem_favorite_registrations",
+    )
+    thumbnail = models.ImageField(
+        upload_to="pickem/thumbnails/",
+        null=True,
+        blank=True,
+    )
     is_staff = models.BooleanField(
         default=False
     )

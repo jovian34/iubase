@@ -43,3 +43,26 @@ def test_user_can_submit_series_pick_day_before_series_starts(
     )
     assert saved_pick.pick == teams.indiana
     assert response.status_code == 302
+
+
+@pytest.mark.django_db
+def test_my_pickem_groups_series_under_schedule_week_heading(
+    client, logged_user_schwarbs, teams
+):
+    spring_year = year.get_spring_year()
+    conf_models.PickemRegisterAnnual.objects.create(
+        user=logged_user_schwarbs,
+        spring_year=spring_year,
+        display_name="Hoosier Fan",
+    )
+    conf_models.ConfSeries.objects.create(
+        home_team=teams.indiana,
+        away_team=teams.iowa,
+        start_date=datetime.date(spring_year, 3, 5),
+    )
+
+    response = client.get(urls.reverse("my_pickem", args=[spring_year]))
+
+    assert f"Week of March 5, {spring_year}" in response.content.decode()
+
+

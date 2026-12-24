@@ -6,6 +6,9 @@ from django.contrib.auth.views import redirect_to_login
 from django.http import HttpResponsePermanentRedirect
 
 from index.views import save_traffic_data
+from conference import models as conference_models
+from conference.views.standings import get_standings_for_year
+from django.db.models import Q
 
 
 def django_admin_google_login(request):
@@ -38,10 +41,30 @@ def index(request):
     from news.views import get_published_articles
 
     save_traffic_data(request, page="Main Index")
+    standings_year = (
+        conference_models.ConfSeries.objects.filter(
+            Q(home_wins__gt=0) | Q(away_wins__gt=0)
+        )
+        .order_by("-start_date")
+        .values_list("start_date__year", flat=True)
+        .first()
+    )
+    conference_logo = conference_models.Conference.objects.filter(
+        abbrev="B1G"
+    ).values_list("logo_url", flat=True).first()
     return shortcuts.render(
         request,
         "index/home.html",
-        {"latest_articles": get_published_articles()[:3]},
+        {
+            "latest_articles": get_published_articles()[:3],
+            "standings_year": standings_year,
+            "conference_logo": conference_logo,
+            "home_standings": (
+                get_standings_for_year(standings_year)
+                if standings_year is not None
+                else []
+            ),
+        },
     )
 
 

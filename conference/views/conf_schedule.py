@@ -20,6 +20,10 @@ def view(request, spring_year):
         "series": all_series,
         "start_dates": start_dates,
         "spring_year": spring_year,
+        "today": datetime.date.today(),
+        "conference_logo": conf_models.Conference.objects.filter(
+            abbrev="B1G"
+        ).values_list("logo_url", flat=True).first(),
     }
     template_path = "conference/conf_schedule.html"
     return shortcuts.render(request, template_path, context)
@@ -33,6 +37,7 @@ def week(request, spring_year, month, day):
         "page_title": f"{year.get_spring_year()} B1G Schedule - {month}/{day}/{spring_year}",
         "series": all_series,
         "spring_year": spring_year,
+        "today": datetime.date.today(),
     }
     template_path = "conference/conf_schedule_week.html"
     return shortcuts.render(request, template_path, context)

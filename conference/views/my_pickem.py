@@ -43,14 +43,24 @@ def view(request, spring_year):
         pick.series_id: pick
         for pick in conf_models.Pick.objects.filter(user=request.user, series__in=series)
     }
-    series_rows = [
-        {"series": matchup, "pick": user_picks.get(matchup.pk)}
-        for matchup in series
+    weeks_by_start = {}
+    for matchup in series:
+        weeks_by_start.setdefault(matchup.start_date, []).append(
+            {"series": matchup, "pick": user_picks.get(matchup.pk)}
+        )
+    weeks = [
+        {"start_date": week_start, "series_rows": rows}
+        for week_start, rows in sorted(weeks_by_start.items())
     ]
 
     content = {
         "page_title": f"My {spring_year} Pick'em",
-        "series_rows": series_rows,
+        "spring_year": spring_year,
+        "registration": registration,
+        "conference_logo": conf_models.Conference.objects.filter(
+            abbrev="B1G"
+        ).values_list("logo_url", flat=True).first(),
+        "weeks": weeks,
         "today": today,
     }
     template_path = "conference/my_pickem.html"

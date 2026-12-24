@@ -1,5 +1,6 @@
 import pytest
 import datetime
+from types import SimpleNamespace
 from django import urls
 from django.db.models import Q
 
@@ -49,3 +50,72 @@ def test_week_two_conf_sched_renders(client, teams, conferences, conf_teams, con
         }
     ))
     assert response.status_code == 200
+
+
+@pytest.mark.django_db
+def test_empty_schedule_shows_add_series_link_to_user_with_permission(admin_client):
+    spring_year = year.get_spring_year()
+    response = admin_client.get(urls.reverse("conf_schedule", args=[spring_year]))
+
+    assert f'/conference/add_series/{spring_year}/' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_future_series_hides_recorded_wins_until_start_date(
+    client, teams, conferences, conf_teams, monkeypatch
+):
+    current_date = datetime.date(2027, 3, 6)
+    next_date = datetime.date(2027, 3, 7)
+    original_date = datetime.date
+
+    class FixedDate(original_date):
+        @classmethod
+        def today(cls):
+            return current_date
+
+    monkeypatch.setattr(
+        "conference.views.conf_schedule.datetime",
+        SimpleNamespace(date=FixedDate),
+    )
+    series = conf_models.ConfSeries.objects.create(
+        home_team=teams.indiana,
+        away_team=teams.iowa,
+        home_wins=1,
+        away_wins=2,
+        start_date=next_date,
+    )
+
+    response = client.get(urls.reverse("conf_schedule", args=[series.start_date.year]))
+
+    assert 'class="at-symbol">2</span>' not in response.content.decode()
+    assert 'class="at-symbol">1</span>' not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_series_scores_show_on_start_date(
+    client, teams, conferences, conf_teams, monkeypatch
+):
+    current_date = datetime.date(2027, 3, 7)
+    original_date = datetime.date
+
+    class FixedDate(original_date):
+        @classmethod
+        def today(cls):
+            return current_date
+
+    monkeypatch.setattr(
+        "conference.views.conf_schedule.datetime",
+        SimpleNamespace(date=FixedDate),
+    )
+    series = conf_models.ConfSeries.objects.create(
+        home_team=teams.indiana,
+        away_team=teams.iowa,
+        home_wins=1,
+        away_wins=2,
+        start_date=current_date,
+    )
+
+    response = client.get(urls.reverse("conf_schedule", args=[series.start_date.year]))
+
+    assert 'class="at-symbol">2</span>' in response.content.decode()
+    assert 'class="at-symbol">1</span>' in response.content.decode()

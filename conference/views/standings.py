@@ -7,22 +7,41 @@ from conference.logic import get_standings_data, resolve_ties
 
 
 def view(request, spring_year):
+    ordered_for_template = get_standings_for_year(spring_year)
+    standings_groups = [
+        {
+            "title": "Bye to Single Elimination",
+            "teams": ordered_for_template[:4],
+        },
+        {
+            "title": "Double Elimination",
+            "teams": ordered_for_template[4:12],
+        },
+        {
+            "title": "Not Qualified for Conference Tournament",
+            "teams": ordered_for_template[12:],
+        },
+    ]
+    b1g = conf_models.Conference.objects.get(abbrev="B1G")
+    template_path = "conference/standings.html"
+    context = {
+        "page_title": f"{spring_year} B1G Standings",
+        "standings": ordered_for_template,
+        "standings_groups": standings_groups,
+        "spring_year": spring_year,
+        "B1G": b1g,
+    }
+    return shortcuts.render(request, template_path, context)
+
+
+def get_standings_for_year(spring_year):
     teams_qs = get_standings_data.annotated_teams_queryset(spring_year)
     teams_qs = get_standings_data.limit_to_teams_with_B1G_rpi_and_games_this_season(
         teams_qs
     )
     teams_list = create_teams_list_from_queryset(teams_qs)
     ordered = resolve_ties.resolve_ties(teams_list, spring_year)
-    ordered_for_template = create_ordered_standings_for_use_in_template(ordered)
-    b1g = conf_models.Conference.objects.get(abbrev="B1G")
-    template_path = "conference/standings.html"
-    context = {
-        "page_title": f"{spring_year} B1G Standings",
-        "standings": ordered_for_template,
-        "spring_year": spring_year,
-        "B1G": b1g,
-    }
-    return shortcuts.render(request, template_path, context)
+    return create_ordered_standings_for_use_in_template(ordered)
 
 
 def create_teams_list_from_queryset(teams_qs):

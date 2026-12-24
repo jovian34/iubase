@@ -6,6 +6,7 @@ from django.db.models import Q
 
 from conference.tests.fixtures.conferences import conferences
 from conference.tests.fixtures.conf_teams import conf_teams
+from conference.tests.fixtures.conf_series_current import conf_series_current
 from conference.tests.fixtures.form_data import forms
 from live_game_blog.tests.fixtures.teams import teams
 
@@ -50,6 +51,24 @@ def test_add_series_get_renders_former_member_as_B1G_team_eighty_years_ago(admin
 def test_add_series_get_is_forbidden_without_perms(client):
     response = client.get(urls.reverse("add_series", args=[spring_year]))
     assert response.status_code == 403
+
+
+@pytest.mark.django_db
+def test_add_series_defaults_to_march_first_when_no_series_exist(
+    admin_client, conferences, conf_teams
+):
+    response = admin_client.get(urls.reverse("add_series", args=[spring_year]))
+
+    assert f'value="{spring_year}-03-01"' in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_add_series_defaults_to_latest_scheduled_start_date(
+    admin_client, conferences, conf_teams, conf_series_current
+):
+    response = admin_client.get(urls.reverse("add_series", args=[spring_year]))
+
+    assert f'value="{spring_year}-03-14"' in response.content.decode()
 
 
 @pytest.mark.django_db

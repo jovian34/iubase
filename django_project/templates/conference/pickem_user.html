@@ -1,0 +1,41 @@
+{% extends "conference/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block header %}
+    <div class="pickem-profile-header">
+        <div class="pickem-profile-heading">
+            <h1>{{ page_title }}</h1>
+            {% if registration.favorite_team %}
+                <img class="pickem-favorite-team-logo" src="{{ registration.favorite_team.logo }}" alt="{{ registration.favorite_team }} logo">
+            {% endif %}
+        </div>
+        {% if registration.thumbnail %}
+            <img class="pickem-registration-thumbnail" src="{{ registration.thumbnail.url }}" alt="{{ registration.display_name }}">
+        {% endif %}
+    </div>
+    <p><a class="pickem-contest-home-link" href="{% url 'pickem_index' spring_year %}">Contest Home and Leaderboards</a></p>
+{% endblock %}
+
+{% block content %}
+<div class="column-12 clear-both">
+    <div class="column-3"></div>
+    <div class="column-6">
+        {% for week in weeks %}
+            <section class="pickem-week">
+                <div class="pickem-week-heading">
+                    <h2>Week of {{ week.start_date|date:"F j, Y" }}</h2>
+                </div>
+                {% for pick in week.picks %}
+                    <article>
+                        <h3>{{ pick.series.away_team }} at {{ pick.series.home_team }}</h3>
+                        <p>{{ pick.series.away_team }} at {{ pick.series.home_team }} — {{ pick.pick }}{% if pick.result != "Incomplete" %} ({{ pick.result }}){% endif %}</p>
+                    </article>
+                {% endfor %}
+            </section>
+        {% empty %}
+            <p>No picks have been revealed for this season yet.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

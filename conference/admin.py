@@ -51,12 +51,10 @@ class PickemRegisterAnnualAdmin(admin.ModelAdmin):
         "spring_year",
         "favorite_team",
         "is_staff",
-        "make_public",
     )
     list_filter = (
         "spring_year",
         "is_staff",
-        "make_public",
     )
     list_editable = (
         "is_staff",

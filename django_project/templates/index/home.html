@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}IUBase | Indiana Hoosiers Baseball{% endblock %}
+{% block title %}IUBase | Indiana University Baseball{% endblock %}
 
-{% block header %}<h1>IUBase: Indiana Hoosiers Baseball</h1>{% endblock %}
+{% block header %}<h1>IUBase: Indiana University Baseball</h1>{% endblock %}
 
 {% block content %}
 <main class="home-content">
   <section class="home-intro">
     <p class="home-kicker">Independent Hoosier baseball coverage</p>
     <h2>Follow the Hoosiers all season long.</h2>
-    <p>News, live game coverage, player information, and Big Ten baseball resources from IUBase.</p>
-    <a class="home-primary-link" href="{% url 'news:index' %}">Read the latest news</a>
   </section>
 
   <section class="home-apps" aria-labelledby="home-apps-heading">
@@ -31,6 +29,10 @@
       <a class="home-app-card" href="{% url 'conf_index' %}">
         <h3>Conference</h3>
         <p>Find Big Ten schedules, standings, and conference resources.</p>
+      </a>
+      <a class="home-app-card" href="{% url 'pickem_index' %}">
+        <h3>B1G Pick'em</h3>
+        <p>Challenge Talking Hoosier Baseball podcasters to pick B1G series winners each week.</p>
       </a>
     </div>
   </section>
@@ -53,5 +55,20 @@
       {% endfor %}
     </div>
   </section>
+    {% if standings_year and home_standings %}
+      <a class="home-standings-bar" href="{% url 'standings' standings_year %}" aria-label="View {{ standings_year }} B1G standings">
+        {% if conference_logo %}
+          <img class="home-standings-conference-logo" src="{{ conference_logo }}" alt="{{ standings_year }} Big Ten standings">
+        {% endif %}
+        <span class="home-standings-divider" aria-hidden="true"></span>
+        <ol>
+          {% for team in home_standings %}
+            <li>
+              <img src="{{ team.logo }}" alt="{{ forloop.counter }}. {{ team.team_name }}">
+            </li>
+          {% endfor %}
+        </ol>
+      </a>
+    {% endif %}
 </main>
 {% endblock %}

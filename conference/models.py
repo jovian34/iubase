@@ -99,7 +99,7 @@ class PickemRegisterAnnual(models.Model):
         on_delete=models.CASCADE,
     )
     spring_year = models.IntegerField()
-    display_name = models.TextField()
+    display_name = models.CharField(max_length=40)
     favorite_team = models.ForeignKey(
         lgb_models.Team,
         on_delete=models.SET_NULL,
@@ -118,10 +118,6 @@ class PickemRegisterAnnual(models.Model):
     agree_to_terms = models.BooleanField(
         default=False
     )
-    make_public = models.BooleanField(
-        default=False
-    )
-
     def __str__(self):
         return f"{self.user.first_name} {self.user.last_name}: {self.spring_year}"
 

@@ -13,10 +13,54 @@
     <div class="column-3"></div>
     <div class="column-6">
 
-        <h3>Staff Picks</h3>
-        <h3><a href="{% url "my_pickem" spring_year %}">My Pick'em</a></h3>
-        <h3>Staff Leaderboard</h3>
-        <h3>Public Leaderboard</h3>
+        <h3><a class="pickem-contest-home-link" href="{% url "my_pickem" spring_year %}">My Pick'em</a></h3>
+        {% if revealed_weeks %}
+            <h3>Revealed Picks</h3>
+            {% for week in revealed_weeks %}
+                <h4>Week of {{ week.start_date|date:"F j, Y" }}</h4>
+                {% for entry in week.entries %}
+                    <p>
+                        {{ entry.display_name }}: {{ entry.pick.series.away_team }} at {{ entry.pick.series.home_team }} — {{ entry.pick.pick }}
+                        {% if entry.pick.result != "Incomplete" %}({{ entry.pick.result }}){% endif %}
+                    </p>
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+        <section class="standings-group pickem-index-section">
+            <div class="pickem-week-heading standings-group-heading">
+                <h2>Podcast Host Leaderboard</h2>
+                {% if conference_logo %}<img class="pickem-week-logo" src="{{ conference_logo }}" alt="Big Ten">{% endif %}
+            </div>
+            {% for row in podcast_leaderboard %}
+                <div class="pickem-leaderboard-row">
+                    <span class="leaderboard-rank">{{ row.rank }}</span>
+                    <a class="pickem-leaderboard-user" href="{% url 'pickem_user' spring_year row.user_id %}">
+                        {% if row.thumbnail_url %}<img class="leaderboard-thumbnail" src="{{ row.thumbnail_url }}" alt="{{ row.display_name }} thumbnail">{% endif %}
+                        <span>{{ row.display_name }}: {{ row.wins }}–{{ row.losses }}</span>
+                    </a>
+                </div>
+            {% empty %}
+                <p>No podcast hosts registered yet.</p>
+            {% endfor %}
+        </section>
+        <section class="standings-group pickem-index-section">
+            <div class="pickem-week-heading standings-group-heading">
+                <h2>Public Leaderboard</h2>
+                {% if conference_logo %}<img class="pickem-week-logo" src="{{ conference_logo }}" alt="Big Ten">{% endif %}
+            </div>
+            {% for row in public_leaderboard %}
+                <div class="pickem-leaderboard-row">
+                    <span class="leaderboard-rank">{{ row.rank }}</span>
+                    <a class="pickem-leaderboard-user" href="{% url 'pickem_user' spring_year row.user_id %}">
+                        {% if row.thumbnail_url %}<img class="leaderboard-thumbnail" src="{{ row.thumbnail_url }}" alt="{{ row.display_name }} thumbnail">{% endif %}
+                        <span>{{ row.display_name }}: {{ row.wins }}–{{ row.losses }}</span>
+                    </a>
+                    {% if row.favorite_team_logo %}<img class="leaderboard-favorite-logo" src="{{ row.favorite_team_logo }}" alt="{{ row.favorite_team_name }} logo">{% endif %}
+                </div>
+            {% empty %}
+                <p>No participants registered yet.</p>
+            {% endfor %}
+        </section>
 
     </div>
 </div>

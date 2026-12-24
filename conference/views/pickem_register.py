@@ -31,7 +31,7 @@ def view(request, spring_year):
             spring_year=spring_year,
         )
     context = {
-        "page_title": "Register for iubase.com B1G Pick'em",
+        "page_title": f"Register for {spring_year} iubase.com B1G Pick'em",
         "spring_year": spring_year,
         "form": form,
     }

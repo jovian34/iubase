@@ -34,6 +34,18 @@ def test_standings_page_renders(client, teams, team_rpis, conf_series_2026_actua
 
 
 @pytest.mark.django_db
+def test_standings_groups_teams_by_tournament_qualification(
+    client, teams, team_rpis, conf_series_2026_actual, conf_teams, conferences
+):
+    response = client.get(urls.reverse("standings", args=[year.get_spring_year()]))
+    content = response.content.decode()
+
+    assert "Bye to Single Elimination" in content
+    assert "Double Elimination" in content
+    assert "Not Qualified for Conference Tournament" in content
+
+
+@pytest.mark.django_db
 def test_standings_shows_high_pct_first(client, teams, team_rpis, conf_series_2026_actual, conf_teams, conferences):
     response = client.get(urls.reverse("standings", args=[year.get_spring_year()]))
     assert response.status_code == 200

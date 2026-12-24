@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "conference/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -9,23 +9,43 @@
 
 {% block content %}
 
+{% if perms.conference.add_confseries %}
+<div class="column-12 clear-both">
+    <div class="column-3"></div>
+    <div class="column-6">
+        <a href="{% url "add_series" spring_year %}"><button class="add-button">Add a series</button></a>
+    </div>
+</div>
+{% endif %}
 
 {% for start_date in start_dates %}
 <div class="column-12 clear-both">
     <div class="column-3"></div>
-    <div class="column-6">
+    <div class="column-6 conf-schedule-week">
         
-            <h2>Week {{ forloop.counter }} starting 
-                <a href="{% url "conf_schedule_week" spring_year start_date.month start_date.day %}">
-                    {{ start_date|date:"l, F j" }}:
-                </a>
-            </h2>
+            <div class="pickem-week-heading">
+                <h2>Week {{ forloop.counter }} starting
+                    <a href="{% url "conf_schedule_week" spring_year start_date.month start_date.day %}">
+                        {{ start_date|date:"l, F j" }}:
+                    </a>
+                </h2>
+                {% if conference_logo %}<img class="pickem-week-logo" src="{{ conference_logo }}" alt="Big Ten">{% endif %}
+            </div>
             {% for matchup in series %}
                 {% if matchup.start_date == start_date %}
 
                     {% partialdef series %}
                         <div class="column-12 clear-both" id="series-{{ matchup.pk }}">
                             <h1 class="matchup">
+                            {% if perms.conference.change_confseries %}
+                                <button class="edit-button"
+                                        hx-get="{% url 'edit_series' matchup.pk %}"
+                                        hx-target="#edit-form-{{ matchup.pk }}"
+                                        hx-swap="innerHTML"
+                                        type="button">
+                                    Edit
+                                </button>
+                            {% endif %}
                             {% if perms.conference.change_confseries %}
                                 <button class="add-button"
                                         hx-get="{% url 'add_away_win' matchup.pk %}"
@@ -35,11 +55,11 @@
                                 </button>
                             {% endif %}
 
-                            <span class="at-symbol">{{ matchup.away_wins|floatformat:"-1" }}</span>
+                            {% if matchup.start_date <= today %}<span class="at-symbol">{{ matchup.away_wins|floatformat:"-1" }}</span>{% endif %}
                             <img class="team-logo-sched" src="{{ matchup.away_team.logo }}" alt="{{ matchup.away_team.team_name }}">
                             <span class="at-symbol">@</span>
                             <img class="team-logo-sched" src="{{ matchup.home_team.logo }}" alt="{{ matchup.home_team.team_name }}">
-                            <span class="at-symbol">{{ matchup.home_wins|floatformat:"-1" }}</span>
+                            {% if matchup.start_date <= today %}<span class="at-symbol">{{ matchup.home_wins|floatformat:"-1" }}</span>{% endif %}
 
                             {% if perms.conference.change_confseries %}
                                 <button class="add-button"
@@ -56,6 +76,11 @@
                                 </button>
                             {% endif %}
                             </h1>
+                            <div id="edit-form-{{ matchup.pk }}">
+                                {% if edit_form %}
+                                    {% include "conference/edit_series_form.html" %}
+                                {% endif %}
+                            </div>
                         </div>    
                     {% endpartialdef %}
 
@@ -64,9 +89,6 @@
                 {% endif %}            
             {% endfor %}
         
-        {% if perms.conference.add_confseries %}
-        <a href="{% url "add_series" spring_year %}"><button class="add-button">Add a series</button></a>
-        {% endif %}
     </div>
 </div>
 {% endfor %}

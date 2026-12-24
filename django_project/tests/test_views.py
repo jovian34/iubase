@@ -6,6 +6,8 @@ from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 from index import models as index_models
+from conference import models as conf_models
+from live_game_blog.tests.fixtures.teams import teams
 
 
 def test_primary_site_domain_is_allowed():
@@ -47,6 +49,45 @@ def test_homepage_links_to_news_and_existing_apps(client):
         "conf_index",
     ):
         assert f'href="{reverse(route_name)}"'.encode() in response.content
+
+
+@pytest.mark.django_db
+def test_homepage_shows_latest_result_year_standings_in_standings_order(
+    client, teams
+):
+    conf_models.ConfSeries.objects.create(
+        home_team=teams.iowa,
+        away_team=teams.indiana,
+        home_wins=2,
+        away_wins=1,
+        start_date="2025-03-07",
+    )
+    conf_models.ConfSeries.objects.create(
+        home_team=teams.indiana,
+        away_team=teams.iowa,
+        home_wins=2,
+        away_wins=1,
+        start_date="2026-03-06",
+    )
+    for spring_year in (2025, 2026):
+        conf_models.TeamRpi.objects.create(
+            team=teams.indiana,
+            rpi_rank=1,
+            spring_year=spring_year,
+        )
+        conf_models.TeamRpi.objects.create(
+            team=teams.iowa,
+            rpi_rank=2,
+            spring_year=spring_year,
+        )
+
+    response = client.get("/")
+    content = response.content.decode()
+
+    assert 'class="home-standings-bar"' in content
+    assert 'aria-label="View 2026 B1G standings"' in content
+    assert 'href="/conference/standings/2026/"' in content
+    assert content.index(teams.indiana.logo) < content.index(teams.iowa.logo)
 
 
 @pytest.mark.django_db

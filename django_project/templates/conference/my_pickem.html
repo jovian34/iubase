@@ -1,9 +1,21 @@
-{% extends "base.html" %}
+{% extends "conference/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block header %}
-    <h1>{{ page_title }}</h1>
+    <div class="pickem-profile-header">
+        <div class="pickem-profile-heading">
+            <h1>My {{ spring_year }} B1G Pick'em</h1>
+            <p>{{ registration.display_name }}</p>
+            {% if registration.favorite_team %}
+                <img class="pickem-favorite-team-logo" src="{{ registration.favorite_team.logo }}" alt="{{ registration.favorite_team }} logo">
+            {% endif %}
+        </div>
+        {% if registration.thumbnail %}
+            <img class="pickem-registration-thumbnail" src="{{ registration.thumbnail.url }}" alt="{{ registration.display_name }}">
+        {% endif %}
+    </div>
+    <p><a class="pickem-contest-home-link" href="{% url 'pickem_index' spring_year %}">Contest Home and Leaderboards</a></p>
 {% endblock %}
 
 
@@ -12,7 +24,43 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
-
+        {% for week in weeks %}
+            <section class="pickem-week">
+                <div class="pickem-week-heading">
+                    <h2>Week of {{ week.start_date|date:"F j, Y" }}</h2>
+                    {% if conference_logo %}<img class="pickem-week-logo" src="{{ conference_logo }}" alt="Big Ten">{% endif %}
+                </div>
+                {% for row in week.series_rows %}
+                    <article>
+                        <h3>{{ row.series.away_team }} at {{ row.series.home_team }}</h3>
+                        <p>Series starts {{ row.series.start_date|date:"F j, Y" }}.</p>
+                        {% if row.series.start_date > today %}
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="series" value="{{ row.series.pk }}">
+                                <label>
+                                    <input type="radio" name="pick" value="{{ row.series.away_team_id }}" {% if row.pick.pick_id == row.series.away_team_id %}checked{% endif %}>
+                                    <img class="pickem-team-logo" src="{{ row.series.away_team.logo }}" alt="">
+                                    {{ row.series.away_team }}
+                                </label>
+                                <label>
+                                    <input type="radio" name="pick" value="{{ row.series.home_team_id }}" {% if row.pick.pick_id == row.series.home_team_id %}checked{% endif %}>
+                                    <img class="pickem-team-logo" src="{{ row.series.home_team.logo }}" alt="">
+                                    {{ row.series.home_team }}
+                                </label>
+                                <button type="submit">Save pick</button>
+                            </form>
+                        {% elif row.pick %}
+                            <p class="pickem-locked-pick">Your pick: <img class="pickem-team-logo" src="{{ row.pick.pick.logo }}" alt=""> {{ row.pick.pick }}</p>
+                        {% else %}
+                            <p>Pick locked.</p>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </section>
+        {% empty %}
+            <p>No series are available for this season yet.</p>
+        {% endfor %}
     </div>
 </div>
 

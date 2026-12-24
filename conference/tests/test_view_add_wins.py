@@ -2,6 +2,7 @@ import pytest
 
 from django import urls
 
+from accounts.tests.fixtures import logged_user_schwarbs
 from conference.tests.fixtures.conferences import conferences
 from conference.tests.fixtures.conf_teams import conf_teams
 from conference.tests.fixtures.conf_series_current import conf_series_current
@@ -99,3 +100,59 @@ def test_add_tie_increases_wins_by_each_by_half(admin_client, conferences, conf_
     series = conf_models.ConfSeries.objects.get(pk=conf_series_current.iu_iowa.pk)
     assert series.home_wins == 0.5
     assert series.away_wins == 0.5
+
+
+@pytest.mark.django_db
+def test_completed_series_updates_matching_pick_result(
+    admin_client,
+    conferences,
+    conf_teams,
+    conf_series_current,
+    logged_user_schwarbs,
+    teams,
+):
+    series = conf_series_current.iu_iowa
+    series.home_wins = 2
+    series.away_wins = 0
+    series.save()
+    pick = conf_models.Pick.objects.create(
+        user=logged_user_schwarbs,
+        series=series,
+        pick=teams.indiana,
+    )
+
+    admin_client.get(
+        urls.reverse("add_away_win", args=[series.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+
+    pick.refresh_from_db()
+    assert pick.result == "Correct"
+
+
+@pytest.mark.django_db
+def test_completed_tied_series_marks_pick_as_tie(
+    admin_client,
+    conferences,
+    conf_teams,
+    conf_series_current,
+    logged_user_schwarbs,
+    teams,
+):
+    series = conf_series_current.iu_iowa
+    series.home_wins = 1
+    series.away_wins = 1
+    series.save()
+    pick = conf_models.Pick.objects.create(
+        user=logged_user_schwarbs,
+        series=series,
+        pick=teams.indiana,
+    )
+
+    admin_client.get(
+        urls.reverse("add_tie", args=[series.pk]),
+        HTTP_HX_REQUEST="true",
+    )
+
+    pick.refresh_from_db()
+    assert pick.result == "Tie"

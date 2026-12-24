@@ -99,17 +99,25 @@ class PickemRegisterAnnual(models.Model):
         on_delete=models.CASCADE,
     )
     spring_year = models.IntegerField()
-    display_name = models.TextField()
+    display_name = models.CharField(max_length=40)
+    favorite_team = models.ForeignKey(
+        lgb_models.Team,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pickem_favorite_registrations",
+    )
+    thumbnail = models.ImageField(
+        upload_to="pickem/thumbnails/",
+        null=True,
+        blank=True,
+    )
     is_staff = models.BooleanField(
         default=False
     )
     agree_to_terms = models.BooleanField(
         default=False
     )
-    make_public = models.BooleanField(
-        default=False
-    )
-
     def __str__(self):
         return f"{self.user.first_name} {self.user.last_name}: {self.spring_year}"
 

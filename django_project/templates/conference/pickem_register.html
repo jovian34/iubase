@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "conference/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -12,7 +12,12 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
-
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <p>Picks and results will be made public on IUBase, along with your display name, optional thumbnail, and favorite team. Contest leaders may be mentioned on the Talking Hoosier Baseball podcast by display name and favorite team. This contest is for fun and bragging rights; there are no prizes. Please participate respectfully.</p>
+            {{ form.as_p }}
+            <button type="submit">Register</button>
+        </form>
     </div>
 </div>
 

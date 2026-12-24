@@ -1,0 +1,22 @@
+<form class="edit-series-form"
+      hx-post="{% url 'edit_series' series.pk %}"
+      hx-target="#series-{{ series.pk }}"
+      hx-swap="outerHTML">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <label class="edit-series-date">Series date {{ form.start_date }}{{ form.start_date.errors }}</label>
+    <div class="edit-series-sides">
+        <fieldset class="edit-series-side">
+            <legend>Away</legend>
+            <label>Team {{ form.away_team }}{{ form.away_team.errors }}</label>
+            <label>Wins {{ form.away_wins }}{{ form.away_wins.errors }}</label>
+        </fieldset>
+        <span class="edit-series-divider" aria-hidden="true">@</span>
+        <fieldset class="edit-series-side">
+            <legend>Home</legend>
+            <label>Team {{ form.home_team }}{{ form.home_team.errors }}</label>
+            <label>Wins {{ form.home_wins }}{{ form.home_wins.errors }}</label>
+        </fieldset>
+    </div>
+    <button class="edit-button" type="submit">Save series</button>
+</form>

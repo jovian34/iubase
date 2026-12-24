@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "conference/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -41,34 +41,25 @@
       {% endif %}
       <a href="https://img.boostsport.ai/boost-cms/2025-26%20Big%20Ten%20Baseball%20Tiebreaker%20Process.pdf">
       Current Tiebreaker Rules</a></h3>
-      <p><em>Tie-breaker rules were changed a second time for the 2026 season. We
-        had the incorrect tiebreaker until 10am on Sunday May 17th. In our defense
-        We set this up the first week of January and there were already a new to 2026
-        tiebreaker rule posted. The new change was a subsequent change (along with
-        the new tournament format) sometime after that. Our apologies for the error.</em></p>
-
-    {% for team in standings %}
-      <div class="column-12 clear-both">
-        <img class="team-logo" src="{{ team.logo }}">
-        <h2>{{ forloop.counter }}. {{ team.team_name }}</h2>
-        {% if team.computed_wins %}{% endif %}
-        <p>{{ team.computed_wins|floatformat:"-1" }} wins / {{ team.computed_losses|floatformat:"-1" }} losses
-            ({{ team.computed_win_pct|floatformat:3 }})</p>
-        <p>RPI Rank: {{ team.computed_rpi_rank }}</p>
-          {% if team.tie_breaker %}
-            <p><em>{{ team.tie_breaker }}</em></p>
-          {% endif %}
-          <hr>
-          {% if forloop.counter == 12 %}
-              <div class="column-12 cut-line">
-                <h2 class="matchup">
-                  <img class="team-logo-sched" src="{{ B1G.logo_url }}">
-                  Tournament Cut <span class="b1g-text">Line</span>
-                </h2>
-              </div>
-              <hr>
-          {% endif %}
-      </div>
+    {% for group in standings_groups %}
+      <section class="standings-group{% if forloop.last %} standings-group-unqualified{% endif %}">
+        <div class="pickem-week-heading standings-group-heading">
+          <h2>{{ group.title }}</h2>
+          <img class="pickem-week-logo" src="{{ B1G.logo_url }}" alt="Big Ten">
+        </div>
+        {% for team in group.teams %}
+          <div class="column-12 clear-both standings-team">
+            <img class="team-logo" src="{{ team.logo }}" alt="{{ team.team_name }} logo">
+            <h2>{{ team.standings_position }}. {{ team.team_name }}</h2>
+            <p>{{ team.computed_wins|floatformat:"-1" }} wins / {{ team.computed_losses|floatformat:"-1" }} losses
+                ({{ team.computed_win_pct|floatformat:3 }})</p>
+            <p>RPI Rank: {{ team.computed_rpi_rank }}</p>
+            {% if team.tie_breaker %}
+              <p><em>{{ team.tie_breaker }}</em></p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </section>
     {% endfor %}
   </div>
 </div>

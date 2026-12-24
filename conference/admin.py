@@ -40,3 +40,28 @@ class TeamRpiAdmin(admin.ModelAdmin):
         "rpi_rank",
         "spring_year",
     )
+
+
+@admin.register(conf_models.PickemRegisterAnnual)
+class PickemRegisterAnnualAdmin(admin.ModelAdmin):
+    model = conf_models.PickemRegisterAnnual
+    list_display = (
+        "display_name",
+        "user",
+        "spring_year",
+        "favorite_team",
+        "is_staff",
+    )
+    list_filter = (
+        "spring_year",
+        "is_staff",
+    )
+    list_editable = (
+        "is_staff",
+    )
+    search_fields = (
+        "display_name",
+        "user__username",
+        "user__first_name",
+        "user__last_name",
+    )

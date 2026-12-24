@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "conference/base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -18,6 +18,7 @@
         <h3><a href="{% url "standings" this_year %}">{{ this_year }} B1G Conference Standings</a></h3>
         <h3><a href="{% url "crpi" this_year %}">{{ this_year }} B1G cRPI</a></h3>
         <h3><a href="{% url "conf_year" "B1G" spring_year %}">{{ spring_year }} B1G Conference Members</a></h3>
+        <h3><a href="{{ pickem_url }}">My {{ spring_year }} Pick'em</a></h3>
 
     </div>
 </div>

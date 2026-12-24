@@ -27,6 +27,26 @@
     <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Varela+Round&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css"
           href="{% static 'index/css/style.css' %}?{% cache_bust %}">
+    <style>
+      .bg {
+        background-image: url("{% block background_image_mobile %}https://live.staticflickr.com/65535/54867465626_ca85096101_z.jpg{% endblock %}");
+      }
+      @media only screen and (min-width: 800px) {
+        .bg {
+          background-image: url("{% block background_image_tablet %}https://live.staticflickr.com/65535/54867465626_ca85096101_b.jpg{% endblock %}");
+        }
+      }
+      @media only screen and (min-width: 1200px) {
+        .bg {
+          background-image: url("{% block background_image_desktop %}https://live.staticflickr.com/65535/54867465626_c7cdfb2b5e_h.jpg{% endblock %}");
+        }
+      }
+      @media only screen and (min-width: 1920px) {
+        .bg {
+          background-image: url("{% block background_image_large %}https://live.staticflickr.com/65535/54867465626_2feef14d21_3k.jpg{% endblock %}");
+        }
+      }
+    </style>
     <link rel="icon" href="https://iubase.com/wp-content/uploads/2018/02/cropped-38C398C0-C87C-45B7-A3EC-61CC06759C0D-1-32x32.png" sizes="32x32" />
     <link rel="icon" href="https://iubase.com/wp-content/uploads/2018/02/cropped-38C398C0-C87C-45B7-A3EC-61CC06759C0D-1-192x192.png" sizes="192x192" />
     <link rel="apple-touch-icon" href="https://iubase.com/wp-content/uploads/2018/02/cropped-38C398C0-C87C-45B7-A3EC-61CC06759C0D-1-180x180.png" />

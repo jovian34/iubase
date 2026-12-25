@@ -1,3 +1,4 @@
+from collections import Counter, defaultdict
 from datetime import datetime
 
 import pytz
@@ -69,12 +70,34 @@ def last_months_traffic(request):
 @auth.permission_required("index.view_trafficcounter")
 def current_months_traffic(request):
     today = datetime.today()
-    prior_day = today.day - 1
+    first_of_month = get_first_of_current_month()
+    traffic = index_models.TrafficCounter.objects.filter(
+        timestamp__gte=first_of_month
+    ).only("page", "timestamp", "user_agent")
+
+    agent_info = AgentInfo()
+    daily_counts = defaultdict(int)
+    page_counts = Counter()
+    for hit in traffic:
+        if agent_info.categorize_user_agent(hit) == "bot":
+            continue
+        local_day = hit.timestamp.astimezone(timezone).day
+        daily_counts[local_day] += 1
+        page_counts[hit.page] += 1
+
     context = {
-        "title": "Last Month's Traffic",
+        "title": "Current Month's Traffic",
         "month": f"{today:%B}",
-        "day": f"{today:%-d}",
-        "prior_day": prior_day,
+        "daily_totals": [
+            {"day": day, "total": daily_counts[day]}
+            for day in range(1, today.day + 1)
+        ],
+        "top_pages": [
+            {"page": page, "total": total}
+            for page, total in sorted(
+                page_counts.items(), key=lambda item: (-item[1], item[0])
+            )[:25]
+        ],
     }
     return shortcuts.render(request, "index/one_months_traffic.html", context=context)
 

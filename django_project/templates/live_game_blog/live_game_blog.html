@@ -97,6 +97,11 @@
                         hx-target="#edit-game-info">
                         Edit Game Info
                 </button>
+                {% if can_view_traffic %}
+                    <span class="game-traffic-counts">
+                        Month: {{ month_hits }} hits | Day: {{ day_hits }} hits
+                    </span>
+                {% endif %}
             </div>
         </div>
     {% endif %}

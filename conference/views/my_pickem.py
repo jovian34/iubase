@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from conference import models as conf_models
+from index.views import save_traffic_data
 
 
 @auth.login_required
@@ -63,5 +64,6 @@ def view(request, spring_year):
         "weeks": weeks,
         "today": today,
     }
+    save_traffic_data(request, page=content["page_title"])
     template_path = "conference/my_pickem.html"
     return shortcuts.render(request, template_path, content)

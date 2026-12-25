@@ -3,6 +3,7 @@ from django.contrib.auth import decorators as auth
 
 from conference import forms as conf_forms
 from conference import models as conf_models
+from index.views import save_traffic_data
 
 
 @auth.login_required
@@ -35,4 +36,5 @@ def view(request, spring_year):
         "spring_year": spring_year,
         "form": form,
     }
+    save_traffic_data(request, page=context["page_title"])
     return shortcuts.render(request, template_path, context)

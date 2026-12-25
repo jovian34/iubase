@@ -1,9 +1,12 @@
+from datetime import datetime
+
 from django import http, shortcuts
 from django.conf import settings
 from django.urls import reverse
 
 from conference import models as conf_models
-from index.views import save_traffic_data
+from index import models as index_models
+from index.views import AgentInfo, get_first_of_current_month, save_traffic_data, timezone
 from live_game_blog import models as lgb_models
 from live_game_blog.logic import wind
 
@@ -37,6 +40,28 @@ def view(request, game_pk):
             "meta_description": f"Live coverage of {matchup} from IUBase.",
         }
     )
+    context["can_view_traffic"] = request.user.has_perm(
+        "live_game_blog.change_game"
+    )
+    if context["can_view_traffic"]:
+        current_time = datetime.now(timezone)
+        page = str(game)
+        traffic = index_models.TrafficCounter.objects.filter(
+            page=page,
+            timestamp__gte=get_first_of_current_month(),
+        ).only("timestamp", "user_agent")
+        agent_info = AgentInfo()
+        month_hits = 0
+        day_hits = 0
+        for hit in traffic:
+            if agent_info.categorize_user_agent(hit) == "bot":
+                continue
+            month_hits += 1
+            if hit.timestamp.astimezone(timezone).date() == current_time.date():
+                day_hits += 1
+        context["month_hits"] = month_hits
+        context["day_hits"] = day_hits
+
     template_path = "live_game_blog/live_game_blog.html"
     save_traffic_data(request=request, page=context["game"].__str__())
     return shortcuts.render(request, template_path, context)

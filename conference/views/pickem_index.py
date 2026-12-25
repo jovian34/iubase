@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from conference import models as conf_models
 from conference.logic import year
+from index.views import save_traffic_data
 
 
 def view(request, spring_year=None):
@@ -107,4 +108,5 @@ def view(request, spring_year=None):
         "podcast_leaderboard": podcast_leaderboard,
         "public_leaderboard": leaderboard_rows,
     }
+    save_traffic_data(request, page=context["page_title"])
     return shortcuts.render(request, template_path, context)

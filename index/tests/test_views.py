@@ -103,6 +103,44 @@ def test_current_months_traffic_renders(admin_client, agents):
 
 
 @pytest.mark.django_db
+def test_current_months_traffic_shows_daily_totals_and_top_25_pages_without_bots(
+    admin_client,
+):
+    today = datetime.today().astimezone()
+    for page_number in range(26):
+        index_models.TrafficCounter.objects.create(
+            page=f"Page {page_number:02}",
+            timestamp=today,
+            ip="127.0.0.1",
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        )
+    index_models.TrafficCounter.objects.create(
+        page="Page 00",
+        timestamp=today,
+        ip="127.0.0.2",
+        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+    )
+    index_models.TrafficCounter.objects.create(
+        page="Bot-only page",
+        timestamp=today,
+        ip="47.128.55.115",
+        user_agent="Mozilla/5.0 (compatible; Bytespider; spider-feedback@example.com)",
+    )
+
+    response = admin_client.get(urls.reverse("current_months_traffic"))
+
+    assert response.status_code == 200
+    daily_totals = response.context["daily_totals"]
+    assert len(daily_totals) == today.day
+    assert daily_totals[-1] == {"day": today.day, "total": 27}
+    top_pages = response.context["top_pages"]
+    assert len(top_pages) == 25
+    assert top_pages[0] == {"page": "Page 00", "total": 2}
+    assert all(page["page"] != "Bot-only page" for page in top_pages)
+    assert all(page["page"] != "Page 25" for page in top_pages)
+
+
+@pytest.mark.django_db
 def test_current_months_traffic_redirects_not_logged_in(client, agents):
     response = client.get(urls.reverse("current_months_traffic"))
     assert response.status_code == 302

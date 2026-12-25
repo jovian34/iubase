@@ -4,6 +4,7 @@ from django import shortcuts
 from django.utils import timezone
 
 from conference import models as conf_models
+from index.views import save_traffic_data
 
 
 def view(request, spring_year, user_id):
@@ -38,4 +39,5 @@ def view(request, spring_year, user_id):
         "registration": registration,
         "weeks": weeks,
     }
+    save_traffic_data(request, page=context["page_title"])
     return shortcuts.render(request, "conference/pickem_user.html", context)

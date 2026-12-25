@@ -364,6 +364,52 @@ def test_lgb_shows_adds_and_edits_with_perms(admin_client, games, scoreboards, e
 
 
 @pytest.mark.django_db
+def test_lgb_shows_month_and_day_hits_to_game_editors(
+    admin_client, games, scoreboards, entries
+):
+    game = games.iu_uk_mon
+    for _ in range(2):
+        index_models.TrafficCounter.objects.create(
+            page=str(game),
+            timestamp=datetime.now().astimezone(),
+            ip="127.0.0.1",
+            user_agent="test browser",
+        )
+    for _ in range(3):
+        index_models.TrafficCounter.objects.create(
+            page=str(game),
+            timestamp=datetime.now().astimezone(),
+            ip="47.128.55.115",
+            user_agent="Mozilla/5.0 (compatible; Bytespider; spider-feedback@example.com)",
+        )
+
+    response = admin_client.get(reverse("live_game_blog", args=[game.pk]))
+    content = response.content.decode()
+
+    assert "Edit Game Info" in content
+    assert "Month: 2 hits" in content
+    assert "Day: 2 hits" in content
+
+
+@pytest.mark.django_db
+def test_lgb_does_not_query_traffic_for_user_without_game_edit_permission(
+    client, games, logged_user_schwarbs, scoreboards, entries, monkeypatch
+):
+    def fail_if_traffic_is_queried(*args, **kwargs):
+        raise AssertionError("Traffic should only be queried for game editors")
+
+    monkeypatch.setattr(
+        index_models.TrafficCounter.objects, "filter", fail_if_traffic_is_queried
+    )
+
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+
+    assert response.status_code == 200
+    assert "Month:" not in response.content.decode()
+    assert "Day:" not in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_lgb_shows_no_adds_or_edits_without_perms(client, games, logged_user_schwarbs, scoreboards, entries):
     response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
     assert response.status_code == 200

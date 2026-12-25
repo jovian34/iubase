@@ -1,6 +1,6 @@
 [project]
 name = "iubase"
-version = "2026.12.24.2325"
+version = "2026.12.24.2330"
 requires-python = "==3.15.3"
 dependencies = [
     "asgiref==3.14.0",
@@ -12,7 +12,7 @@ dependencies = [
     "execnet==2.1.2",
     "gunicorn==27.0.1",
     "iniconfig==2.3.1",
-    "markdown==3.11.4",
+    "markdown==3.11.5",
     "mutagen>=1.48.1",
     "packaging==26.4",
     "pluggy==1.7.0",

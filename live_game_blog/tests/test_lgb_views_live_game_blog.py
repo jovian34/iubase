@@ -255,7 +255,7 @@ def test_live_single_complete_game_blog_page_renders_final_scoreboard_at_top(
     response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
     assert response.status_code == 200
     output = response.content.decode()
-    early = output.find("<p><b>Hoosiers</b>: <b>2</b> runs |")
+    early = output.find('<table class="lgb-scoreboard-table">')
     late = output.find("Bothwell walks the first batter")
     assert early != -1  # verifies early was found
     assert late > early
@@ -436,3 +436,40 @@ def test_set_spring_year_sets_october_to_next_spring(games):
 @pytest.mark.django_db
 def test_set_spring_year_sets_february_to_same_spring(games):
     assert live_game_blog.set_spring_year(games.iu_duke_69_spring) == 2069
+
+
+@pytest.mark.django_db
+def test_live_game_blog_team_details_use_crimson_standings_cards(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert content.count("lgb-team-card standings-group") == 2
+    assert "lgb-team-card-heading" in content
+    assert content.count('class="team-logo"') == 2
+    assert '<img class="team-logo" src="' not in content.split("lgb-team-card standings-group", 1)[0]
+
+
+@pytest.mark.django_db
+def test_live_game_blog_entries_use_card_and_scoreboard_sections(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+    content = response.content.decode()
+
+    assert 'class="lgb-entry-card"' in content
+    assert 'class="lgb-entry-meta"' in content
+    assert 'class="lgb-entry-scoreboard"' in content
+    assert 'class="lgb-scoreboard-table"' in content
+    assert "RUNS" in content
+    assert "HITS" in content
+    assert "ERR" in content
+    assert 'class="lgb-scoreboard-value"' in content
+    assert "<th>Team</th>" not in content
+    assert "PART</th>" not in content
+    assert "INN" in content
+    assert "OUTS" in content
+    assert 'class="lgb-scoreboard-status-table"' in content
+    assert 'class="lgb-scoreboard-display"' in content

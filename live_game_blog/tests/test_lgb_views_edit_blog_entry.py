@@ -96,7 +96,7 @@ def test_edit_blog_entry_changes_hit_to_error(
     )
     assert response.status_code == 200
     assert "8 hits" not in response.content.decode()
-    assert "2 errors" in response.content.decode()
+    assert ">2</td>" in response.content.decode()
 
 
 @pytest.mark.django_db

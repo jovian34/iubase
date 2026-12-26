@@ -1,5 +1,13 @@
 @charset "utf-8";
 
+@font-face {
+	font-family: "DSEG7 Classic";
+	src: url("../fonts/DSEG7Classic-Regular.woff2") format("woff2");
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+}
+
 :root {
     --olive: #D7D8A8;
     --cream: #fcfbf4;
@@ -645,6 +653,33 @@ a.edit-button {
 	box-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.16);
 }
 
+.lgb-team-card {
+	border-top-color: var(--crimson);
+	margin: 1rem 0;
+}
+
+.lgb-team-card-heading {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1rem;
+	border-bottom: 1px solid var(--grey);
+	padding-bottom: 0.25rem;
+}
+
+.lgb-team-card-heading p {
+	flex: 1 1 14rem;
+	margin: 0.5rem 0;
+}
+
+.lgb-team-card-heading .team-logo {
+	flex: 0 0 auto;
+	float: none;
+	margin: 0;
+	max-width: 25%;
+	width: 5rem;
+}
+
 .standings-group-unqualified {
 	background: var(--footer-background-color);
 }
@@ -1056,8 +1091,177 @@ h3.b1g-text a{
 }
 
 .lgb-featured-image {
-	width: 80%;
-	float: center;
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 1.5rem 0;
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.35rem;
+	box-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.16);
+}
+
+.lgb-entry-card {
+	background: rgba(252, 251, 244, 0.96);
+	border: 1px solid var(--grey-dark);
+	border-left: 0.25rem solid var(--crimson);
+	border-radius: 0.35rem;
+	box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.1);
+	margin: 1.25rem 0;
+	overflow: hidden;
+	padding: 1rem 1.25rem;
+}
+
+.lgb-entry-meta {
+	color: var(--grey-dark);
+	font-size: 0.9rem;
+	font-style: normal;
+	margin: 0 0 0.75rem;
+}
+
+.lgb-entry-scoreboard {
+	background-color: #f0f5e9;
+	background-image: linear-gradient(rgba(240, 245, 233, 0.62), rgba(240, 245, 233, 0.62)), url("https://live.staticflickr.com/65535/55728036421_20621f3b68_z.jpg");
+	background-position: center;
+	background-size: cover;
+	border-top: 2px solid var(--crimson);
+	margin: 0 -1.25rem 1rem;
+	padding: 0.25rem 1.25rem;
+}
+
+.lgb-entry-scoreboard h3 {
+	margin-bottom: 0.5rem;
+}
+
+.lgb-entry-scoreboard ul {
+	margin: 0.5rem 0;
+}
+
+.lgb-scoreboard-table {
+	background: #713640;
+	border: 0 solid #171515;
+	border-collapse: separate;
+	border-radius: 0.25rem;
+	border-spacing: 0.2rem;
+	color: #f7eee5;
+	font-family: "Courier New", monospace;
+	margin: 0.75rem 0;
+	max-width: 100%;
+	text-shadow: none;
+	width: 24rem;
+}
+
+.lgb-scoreboard-status-table {
+	background: #713640;
+	border: 0;
+	border-collapse: separate;
+	border-spacing: 0.2rem;
+	font-family: "Courier New", monospace;
+	margin: 0;
+	max-width: 100%;
+	text-align: center;
+	width: 24rem;
+}
+
+.lgb-scoreboard-status-table th,
+.lgb-scoreboard-status-table td {
+	padding: 0.35rem 0.5rem;
+	width: 33.333%;
+}
+
+.lgb-scoreboard-status-table th {
+	background: #713640;
+	color: #f7eee5;
+	font-size: 0.8rem;
+	letter-spacing: 0.08em;
+}
+
+.lgb-scoreboard-status-table td {
+	background: #101010;
+	border: 2px solid #713640;
+	color: #ffb52e;
+	font-family: "DSEG7 Classic", "Courier New", monospace;
+	font-size: 1.1rem;
+	text-shadow: 0 0 0.4rem rgba(255, 166, 35, 0.75);
+}
+
+.lgb-scoreboard-status-table td:first-child {
+	font-family: inherit;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+.lgb-scoreboard-display {
+	background: #713640;
+	border: 3px solid #171515;
+	border-radius: 0.25rem;
+	display: inline-block;
+	margin: 0.75rem 0;
+	max-width: 100%;
+	padding: 0.2rem;
+}
+
+.lgb-scoreboard-display .lgb-scoreboard-table {
+	border: 0;
+	margin: 0;
+}
+
+
+.lgb-scoreboard-table tbody td {
+	font-family: "DSEG7 Classic", "Courier New", monospace;
+	font-size: 1.2rem;
+}
+
+.lgb-scoreboard-table th,
+.lgb-scoreboard-table td {
+	border-bottom: 0;
+	padding: 0.35rem 0.5rem;
+	text-align: right;
+}
+
+.lgb-scoreboard-table thead th {
+	color: #f7eee5;
+	background: #713640;
+	font-size: 0.8rem;
+	letter-spacing: 0.08em;
+}
+
+.lgb-scoreboard-table tbody th {
+	background: #101010;
+	border: 2px solid #713640;
+	color: #ffb52e;
+	min-width: 7rem;
+	font-family: "Courier New", monospace;
+	font-size: 1rem;
+	font-weight: 700;
+	text-align: left;
+	text-shadow: 0 0 0.35rem rgba(255, 166, 35, 0.7);
+}
+
+.lgb-scoreboard-table .lgb-scoreboard-value {
+	background: #101010;
+	border: 2px solid #713640;
+	color: #ff9f1c;
+	min-width: 2.5rem;
+	text-shadow: 0 0 0.4rem rgba(255, 145, 20, 0.85);
+}
+
+.lgb-scoreboard-table thead th:not(:first-child) {
+	min-width: 3rem;
+	padding-bottom: 0.65rem;
+}
+
+.lgb-scoreboard-table tbody tr + tr th,
+.lgb-scoreboard-table tbody tr + tr td {
+	padding-top: 0.65rem;
+}
+
+.lgb-scoreboard-table th:first-child {
+	text-align: left;
+}
+
+.lgb-scoreboard-table tbody tr:last-child th,
+.lgb-scoreboard-table tbody tr:last-child td {
+	border-bottom: 0;
 }
 
 .red-belt-leaderboard {

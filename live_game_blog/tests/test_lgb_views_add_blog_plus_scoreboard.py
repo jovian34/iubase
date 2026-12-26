@@ -42,7 +42,9 @@ def test_add_blog_entry_plus_scoreboard_form(
     assert response.status_code == 200
     assert "Indiana holds Duke to one run" in response.content.decode()
     assert "Jeremy" in response.content.decode()
-    assert "End of bottom of inning 2" in response.content.decode()
+    assert 'class="lgb-scoreboard-status-table"' in response.content.decode()
+    assert "End" in response.content.decode()
+    assert "<td>2</td>" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -56,7 +58,10 @@ def test_add_blog_entry_plus_scoreboard_markdown_to_html(
     )
     assert response.status_code == 200
     assert "<h2>DEVIN TAYLOR SALAMI!!!!</h2>" in response.content.decode()
-    assert "Top of inning 4 with 1 outs" in response.content.decode()
+    assert 'class="lgb-scoreboard-status-table"' in response.content.decode()
+    assert "Top" in response.content.decode()
+    assert "<td>4</td>" in response.content.decode()
+    assert "<td>1</td>" in response.content.decode()
 
 
 @pytest.mark.django_db

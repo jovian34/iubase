@@ -35,8 +35,6 @@
 {% block header %}
     <div class="column-12 clear-both">
         <h1>  
-        <img class="team-logo" src="{{ game.home_team.logo }}">
-        <img class="team-logo" src="{{ game.away_team.logo }}"> 
         {% if game.away_rank %}no. {{ game.away_rank }}{% endif %}
         {{ game.away_team }} {% if game.away_seed %}({{ game.away_seed }}-seed){% endif %}
         {% if game.away_nat_seed %}(#{{ game.away_nat_seed }} National Seed){% endif %}
@@ -58,7 +56,9 @@
             {% if game.live_stats %}<a href="{{ game.live_stats}}">live stats</a>{% endif %}
         {% endif %}
         </p>
-        <div class="team-box">
+        <div class="lgb-team-card standings-group team-box">
+        <div class="lgb-team-card-heading">
+        <img class="team-logo" src="{{ game.away_team.logo }}" alt="{{ game.away_team }} logo">
         <p>{{ game.away_team }} {{ game.away_team.mascot }}
         {% if game.away_record %}
             ({{ game.away_record }})
@@ -67,9 +67,12 @@
             <a href="{{ game.away_team.roster}}">roster</a> |
             <img class="conf-logo-lgb" src="{{ away_conference.conference.logo_url}}" alt={{ away_conference.conference.long_name }}>
             {% if game.away_conf_record %}({{ game.away_conf_record }}){% endif %}
+        </div>
         <p>
         </div>
-        <div class="team-box">
+        <div class="lgb-team-card standings-group team-box">
+        <div class="lgb-team-card-heading">
+        <img class="team-logo" src="{{ game.home_team.logo }}" alt="{{ game.home_team }} logo">
         <p>{{ game.home_team }} {{ game.home_team.mascot }}
         {% if game.home_record %}
             ({{ game.home_record }})
@@ -79,6 +82,7 @@
             <img class="conf-logo-lgb" src="{{ home_conference.conference.logo_url}}" alt={{ home_conference.conference.long_name }}>
             {% if game.home_conf_record %}({{ game.home_conf_record }}){% endif %}
         </p>
+        </div>
         </div>
     </div>
 
@@ -223,15 +227,19 @@
 
     <div class="column-6">
 
-        {% if last_score.inning_num == 9 %}        
-            <h3><em>FINAL:</em></h3>
-        {% else %}
-            <h3><em>FINAL ({{ last_score.inning_num }}):</em></h3>
-        {% endif %}
-                <ul>
-                    <li><p><b>{{ game.away_team.mascot }}</b>: <b>{{ last_score.away_runs }}</b> runs | {{ last_score.away_hits }} hits | {{ last_score.away_errors }} errors</p></li>
-                    <li><p><b>{{ game.home_team.mascot }}</b>: <b>{{ last_score.home_runs }}</b> runs | {{ last_score.home_hits }} hits | {{ last_score.home_errors }} errors</p></li>
-                </ul>
+                <div class="lgb-scoreboard-display">
+                <table class="lgb-scoreboard-status-table">
+                    <thead><tr><th></th><th>INN</th><th>OUTS</th></tr></thead>
+                    <tbody><tr><td>Final</td><td>{{ last_score.inning_num }}</td><td></td></tr></tbody>
+                </table>
+                <table class="lgb-scoreboard-table">
+                    <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">{{ game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.away_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.away_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.away_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.home_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.home_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.home_errors }}</td></tr>
+                    </tbody>
+                </table>
+                </div>
 
     </div>
 </div>
@@ -247,34 +255,33 @@
     <div class="column-6">
         {% for entry in entries %}
 
-            <div id="entry-{{ entry.pk }}">
+            <article id="entry-{{ entry.pk }}" class="lgb-entry-card">
 
                 {% if entry.include_scoreboard %}
 
-                {% if not game_over %}
-                    <hr class="thick-rule">
-                {% endif %}
-
-                <h3>
-                    {% if entry.scoreboard.outs == 3 %}
-                        End of {{ entry.scoreboard.inning_part | lower }} of inning {{ entry.scoreboard.inning_num }}
-                            {% if entry.scoreboard.game_status == "final" %}(FINAL){% endif %}:
-                    {% else %}
-                        {{ entry.scoreboard.inning_part }} of inning {{ entry.scoreboard.inning_num }} with {{ entry.scoreboard.outs }} outs:
-                    {% endif %}
-                </h3>
-
-                <p class="blog-small-header"><em>Team Totals:</em></p>
-                <ul>
-                    <li><p><b>{{ game.away_team.mascot }}</b>: <b>{{ entry.scoreboard.away_runs }}</b> runs | {{ entry.scoreboard.away_hits }} hits | {{ entry.scoreboard.away_errors }} errors</p></li>
-                    <li><p><b>{{ game.home_team.mascot }}</b>: <b>{{ entry.scoreboard.home_runs }}</b> runs | {{ entry.scoreboard.home_hits }} hits | {{ entry.scoreboard.home_errors }} errors</p></li>
-                </ul>
+                <section class="lgb-entry-scoreboard">
+                <div class="lgb-scoreboard-display">
+                <table class="lgb-scoreboard-status-table">
+                    <thead><tr><th></th><th>INN</th><th>OUTS</th></tr></thead>
+                    <tbody><tr>
+                        <td>{% if entry.scoreboard.game_status == "final" %}Final{% elif entry.scoreboard.outs == 3 %}{% if entry.scoreboard.inning_part == "Top" %}Middle{% else %}End{% endif %}{% else %}{{ entry.scoreboard.inning_part }}{% endif %}</td>
+                        <td>{{ entry.scoreboard.inning_num }}</td>
+                        <td>{% if entry.scoreboard.outs != 3 and entry.scoreboard.game_status != "final" %}{{ entry.scoreboard.outs }}{% endif %}</td>
+                    </tr></tbody>
+                </table>
+                <table class="lgb-scoreboard-table">
+                    <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">{{ game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_errors }}</td></tr>
+                    </tbody>
+                </table>
+                </div>
+                </section>
                 
                 {% else %}
                 
                 
-                <hr>
-
                 {% endif %}         
 
                 {% if perms.live_game_blog.edit_blogentry %}
@@ -285,7 +292,7 @@
 
                 {% endif %}
 
-                <p class="blog-small-header"><em>entry by {{ entry.author.first_name}} - {{ entry.blog_time }}</em>:</p>
+                <p class="lgb-entry-meta">entry by {{ entry.author.first_name}} · {{ entry.blog_time }}</p>
                 {% autoescape off %}
                 
                     {% if entry.is_raw_html %} 
@@ -299,11 +306,7 @@
                 {% endautoescape %}  
 
 
-                {% if game_over and entry.include_scoreboard %}
-                    <hr class="thick-rule">
-                {% endif %}    
-
-            </div>
+            </article>
         {% endfor %}
     </div>
     

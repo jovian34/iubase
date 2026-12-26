@@ -156,11 +156,13 @@ def get_published_articles(podcast_only=False):
 
 def article_index(request):
     save_traffic_data(request, page="News Index")
-    return render_article_index(request, podcast_only=False)
+    return render_article_index(request, podcast_only=False, news_only=True)
 
 
-def render_article_index(request, podcast_only):
+def render_article_index(request, podcast_only, news_only=False):
     articles = get_published_articles(podcast_only=podcast_only)
+    if news_only:
+        articles = [article for article in articles if not article.is_podcast_episode]
     years = sorted({article.published_at.year for article in articles}, reverse=True)
     year = request.GET.get("year", "")
     month = request.GET.get("month", "")

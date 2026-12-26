@@ -9,7 +9,7 @@ from accounts.tests.fixtures import logged_user_schwarbs
 
 @pytest.mark.django_db
 def test_index_renders(client):
-    response = client.get(urls.reverse("index"))
+    response = client.get("/")
     assert response.status_code == 200
     assert "Live Game Blogs" in response.content.decode()
 
@@ -51,7 +51,7 @@ def test_last_month_is_not_deleted_standard_user_logged_in(client, agents, logge
 def test_index_hit_adds_traffic(client, agents):
     traffic = index_models.TrafficCounter.objects.all()
     initial_count = len(traffic)
-    response = client.get(urls.reverse("index"))
+    response = client.get("/")
     assert response.status_code == 200
     traffic = index_models.TrafficCounter.objects.all()
     after_count = len(traffic)
@@ -60,7 +60,7 @@ def test_index_hit_adds_traffic(client, agents):
 
 @pytest.mark.django_db
 def test_base_navigation_has_two_always_visible_bands(client, agents):
-    response = client.get(urls.reverse("index"))
+    response = client.get("/")
     content = response.content.decode()
 
     assert content.count('aria-label="Primary navigation"') == 1
@@ -75,7 +75,7 @@ def test_index_hit_adds_traffic_for_authenticated_non_editor(
 ):
     traffic = index_models.TrafficCounter.objects.all()
     initial_count = len(traffic)
-    response = client.get(urls.reverse("index"))
+    response = client.get("/")
     assert response.status_code == 200
     traffic = index_models.TrafficCounter.objects.all()
     after_count = len(traffic)

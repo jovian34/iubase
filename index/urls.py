@@ -1,9 +1,10 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from index import views
 
 urlpatterns = [
-    path("", views.index, name="index"),
+    path("", RedirectView.as_view(url="/", permanent=True), name="index"),
     path("last_months_traffic", views.last_months_traffic, name="last_months_traffic"),
     path(
         "current_months_traffic",

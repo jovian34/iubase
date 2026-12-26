@@ -2,59 +2,89 @@
 
 {% block title %}IUBase | Indiana University Baseball{% endblock %}
 
-{% block header %}<h1>IUBase: Indiana University Baseball</h1>{% endblock %}
+{% block header %}
+  <h1>IUBase - Hoosier Baseball Coverage</h1>
+  <p class="home-header-subtitle">Independent group following the Indiana University Baseball Program</p>
+{% endblock %}
 
 {% block content %}
 <main class="home-content">
-  <section class="home-intro">
-    <p class="home-kicker">Independent Hoosier baseball coverage</p>
-    <h2>Follow the Hoosiers all season long.</h2>
-  </section>
-
   <section class="home-apps" aria-labelledby="home-apps-heading">
-    <h2 id="home-apps-heading">Explore IUBase</h2>
     <div class="home-app-grid">
-      <a class="home-app-card" href="{% url 'news:index' %}">
-        <h3>News</h3>
-        <p>Articles, interviews, and Talking Hoosier Baseball episodes.</p>
+      <a class="home-app-card" href="{% if latest_articles %}/{{ latest_articles.0.slug }}/{% else %}{% url 'news:index' %}{% endif %}">
+        {% for article in latest_articles %}
+          {% if article.featured_image_url %}
+            <img class="home-latest-news-image" src="{{ article.featured_image_url }}" alt="">
+          {% else %}
+            <span class="home-app-card-accent" aria-hidden="true"></span>
+          {% endif %}
+        {% empty %}
+          <span class="home-app-card-accent" aria-hidden="true"></span>
+        {% endfor %}
+        <h3>Latest News</h3>
+        {% for article in latest_articles %}
+          <p><strong>{{ article.title }}</strong></p>
+          <p>{{ article.published_at|date:"F j, Y" }}</p>
+        {% empty %}
+          <p>No news articles have been published yet.</p>
+        {% endfor %}
       </a>
-      <a class="home-app-card" href="{% url 'games' %}">
+      <a class="home-app-card" href="{% if latest_podcast_articles %}/{{ latest_podcast_articles.0.slug }}/{% else %}{% url 'news:podcasts' %}{% endif %}">
+        {% for article in latest_podcast_articles %}
+          {% if article.featured_image_url %}
+            <img class="home-latest-news-image" src="{{ article.featured_image_url }}" alt="">
+          {% else %}
+            <span class="home-app-card-accent" aria-hidden="true"></span>
+          {% endif %}
+        {% empty %}
+          <span class="home-app-card-accent" aria-hidden="true"></span>
+        {% endfor %}
+        <h3>Latest Podcast Episode</h3>
+        {% for article in latest_podcast_articles %}
+          <p><strong>{{ article.title }}</strong></p>
+          <p>{{ article.published_at|date:"F j, Y" }}</p>
+        {% empty %}
+          <p>Talking Hoosier Baseball episodes and postgame media.</p>
+        {% endfor %}
+      </a>
+      <a class="home-app-card" href="{% if home_featured_game %}{% url 'live_game_blog' home_featured_game.game.pk %}{% else %}{% url 'games' %}{% endif %}">
+        {% if home_featured_game.game.featured_image %}
+          <img class="home-latest-news-image" src="{{ home_featured_game.game.featured_image }}" alt="">
+        {% elif home_featured_game.game.stadium_config.photo %}
+          <img class="home-latest-news-image" src="{{ home_featured_game.game.stadium_config.photo }}" alt="">
+        {% else %}
+          <span class="home-app-card-accent" aria-hidden="true"></span>
+        {% endif %}
         <h3>Live Game Blogs</h3>
-        <p>Follow the game with live updates and scorekeeping.</p>
+        {% if home_featured_game %}
+          <p><strong>{{ home_featured_game.game.away_team }}{% if home_featured_game.game.neutral_site %} vs. {% else %} at {% endif %}{{ home_featured_game.game.home_team }}</strong></p>
+          <p>{{ home_featured_game.label }} · {{ home_featured_game.game.first_pitch|date:"D, M. j, Y" }}</p>
+        {% else %}
+          <p>Follow the game with live updates and scorekeeping.</p>
+        {% endif %}
       </a>
-      <a class="home-app-card" href="{% url 'pt_index' %}">
+      <a class="home-app-card" href="{% url 'spring_roster' next_spring_roster_year %}">
+        {% if spring_roster_action_photo %}
+          <img class="home-latest-news-image" src="{{ spring_roster_action_photo }}" alt="">
+        {% else %}
+          <span class="home-app-card-accent" aria-hidden="true"></span>
+        {% endif %}
         <h3>Player Tracking</h3>
-        <p>Explore rosters, player histories, and transactions.</p>
+        <p>Spring {{ next_spring_roster_year }} Roster</p>
       </a>
-      <a class="home-app-card" href="{% url 'conf_index' %}">
+      <a class="home-app-card home-app-card-b1g" href="{% url 'conf_schedule' upcoming_conference_schedule_year %}">
+        <img class="home-latest-news-image" src="https://live.staticflickr.com/65535/54537696957_ae0aa0a843_c.jpg" alt="">
         <h3>Conference</h3>
-        <p>Find Big Ten schedules, standings, and conference resources.</p>
+        <p>{{ upcoming_conference_schedule_year }} B1G Schedule</p>
       </a>
-      <a class="home-app-card" href="{% url 'pickem_index' %}">
+      <a class="home-app-card home-app-card-b1g" href="{% url 'pickem_index' %}">
+        <img class="home-latest-news-image" src="https://adrastea.tor1.cdn.digitaloceanspaces.com/wp-content/uploads/2025/04/IMG_3800-scaled.jpeg" alt="">
         <h3>B1G Pick'em</h3>
         <p>Challenge Talking Hoosier Baseball podcasters to pick B1G series winners each week.</p>
       </a>
     </div>
   </section>
 
-  <section class="home-latest" aria-labelledby="home-latest-heading">
-    <h2 id="home-latest-heading">Latest News</h2>
-    <div class="home-news-grid">
-      {% for article in latest_articles %}
-        <article class="home-news-card">
-          {% if article.featured_image_url %}
-            <a href="/{{ article.slug }}/">
-              <img src="{{ article.featured_image_url }}" alt="{{ article.title }}">
-            </a>
-          {% endif %}
-          <h3><a href="/{{ article.slug }}/">{{ article.title }}</a></h3>
-          <p>{{ article.published_at|date:"F j, Y" }}</p>
-        </article>
-      {% empty %}
-        <p>No articles have been published yet.</p>
-      {% endfor %}
-    </div>
-  </section>
     {% if standings_year and home_standings %}
       <a class="home-standings-bar" href="{% url 'standings' standings_year %}" aria-label="View {{ standings_year }} B1G standings">
         {% if conference_logo %}

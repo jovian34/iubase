@@ -30,11 +30,31 @@ def test_news_index_lists_published_articles_newest_first(client):
     assert response.status_code == 200
     content = response.content.decode()
     assert content.index(newer.title) < content.index(older.title)
-    assert 'class="news-filter-link is-active" aria-current="page" href="/news/">All news</a>' in content
+    assert 'class="news-filter-link is-active" aria-current="page" href="/news/">News</a>' in content
     assert 'class="news-article-grid"' in content
     assert 'class="news-index-main"' in content
     assert b'href="/news/podcasts/">Podcast episodes</a>' in response.content
     assert index_models.TrafficCounter.objects.filter(page="News Index").exists()
+
+
+@pytest.mark.django_db
+def test_news_index_excludes_podcast_episodes(client):
+    Article.objects.create(
+        title="Podcast should be separate",
+        slug="podcast-should-be-separate",
+        body="Episode body",
+        wordpress_url="https://iubase.com/podcast-should-be-separate/",
+        published_at="2026-12-01T12:00:00-05:00",
+        is_podcast_episode=True,
+    )
+
+    response = client.get("/news/")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert "Podcast should be separate" not in content
+    assert 'aria-current="page" href="/news/">News</a>' in content
+    assert "All news</a>" not in content
 
 
 @pytest.mark.django_db
@@ -91,7 +111,7 @@ def test_podcast_news_filter_lists_only_published_podcast_episodes(client):
     response = client.get("/news/podcasts/")
 
     assert response.status_code == 200
-    assert b'href="/news/">All news</a>' in response.content
+    assert b'href="/news/">News</a>' in response.content
     assert b'class="news-filter-link is-active" aria-current="page" href="/news/podcasts/">Podcast episodes</a>' in response.content
     assert episode.title.encode() in response.content
     assert b"Regular news story" not in response.content

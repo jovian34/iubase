@@ -506,6 +506,15 @@ a.edit-button {
     padding: 1rem;
 }
 
+.home-header-subtitle {
+	color: var(--crimson);
+	font-family: var(--font-text);
+	font-size: 1.05rem;
+	font-weight: 600;
+	margin: 0.4rem 0 1rem;
+	text-transform: uppercase;
+}
+
 .home-standings-bar {
 	display: flex;
 	align-items: center;
@@ -586,9 +595,56 @@ a.edit-button {
 
 .home-primary-link,
 .home-app-card {
-    border: 2px solid var(--crimson);
-    display: inline-block;
-    padding: .8rem 1rem;
+	border: 2px solid var(--crimson);
+	display: inline-block;
+	padding: .8rem 1rem;
+}
+
+.home-app-card.home-app-card-b1g {
+	border-left-color: var(--big-ten-blue);
+	color: var(--big-ten-blue);
+}
+
+.home-app-card.home-app-card-b1g h3,
+.home-app-card.home-app-card-b1g p {
+	color: var(--big-ten-blue);
+}
+
+.home-app-card {
+	background: var(--cream);
+	border: 1px solid var(--grey-dark);
+	border-left: 0.35rem solid var(--crimson);
+	border-radius: 0.4rem;
+	box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.1);
+	min-height: 150px;
+	overflow: hidden;
+	padding: 0 0 1rem;
+}
+
+.home-app-card-accent {
+	background: var(--crimson);
+	display: block;
+	height: 6rem;
+}
+
+.home-app-card p {
+	margin: 0 0.85rem;
+}
+
+.home-app-card h3 {
+	margin: 1.1rem 0.85rem 0.75rem;
+}
+
+.home-latest-news-image {
+	display: block;
+	height: 6rem;
+	object-fit: cover;
+	width: 100%;
+}
+
+.home-app-card:hover .home-app-card-accent,
+.home-app-card:focus-visible .home-app-card-accent {
+	background: #760000;
 }
 
 .home-primary-link {
@@ -607,15 +663,13 @@ a.edit-button {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
-.home-app-card {
-    background: var(--cream);
-    display: block;
-    min-height: 150px;
+.home-app-grid {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .home-app-card h3 {
     font-family: var(--font-head);
-    margin-top: 0;
+    margin-top: 1.1rem;
 }
 
 .home-latest {
@@ -1357,6 +1411,73 @@ h3 {
 	text-decoration: underline;
 }
 
+.navigation-delete-control {
+	background: var(--crimson);
+	border: 1px solid var(--crimson);
+	border-radius: 0.25rem;
+	color: var(--white);
+	cursor: pointer;
+	font-family: var(--font-text);
+	font-size: 0.85rem;
+	font-weight: 700;
+	padding: 0.4rem 0.65rem;
+}
+
+.navigation-delete-control:hover,
+.navigation-delete-control:focus-visible {
+	background: #760000;
+	text-decoration: underline;
+}
+
+.site-admin-navigation {
+	align-items: center;
+	background: #080d08;
+	border: 1px solid #39ff14;
+	border-radius: 0 0 0.35rem 0.35rem;
+	display: flex;
+	flex-wrap: wrap;
+	font-family: "VT323", "Courier New", monospace;
+	gap: 0.2rem 1.25rem;
+	justify-content: center;
+	padding: 0.35rem 0.75rem;
+}
+
+.site-admin-navigation > span {
+	color: #39ff14;
+	font-size: 1rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+}
+
+.site-admin-navigation a,
+.site-admin-navigation a:link,
+.site-admin-navigation a:visited {
+	color: #39ff14;
+	font-size: 1.25rem;
+	line-height: 1;
+	padding: 0.4rem 0.65rem;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
+.site-admin-navigation .navigation-delete-control {
+	background: transparent;
+	border: 0;
+	color: #39ff14;
+	font-family: "VT323", "Courier New", monospace;
+	font-size: 1.25rem;
+	line-height: 1;
+	padding: 0.4rem 0.65rem;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
+.site-admin-navigation a:hover,
+.site-admin-navigation a:focus-visible,
+.site-admin-navigation .navigation-delete-control:hover,
+.site-admin-navigation .navigation-delete-control:focus-visible {
+	background: rgba(57, 255, 20, 0.14);
+	text-decoration: underline;
+}
+
 /* unvisited link */
 a:link {
     color: var(--link);
@@ -1859,6 +1980,9 @@ select {
 
 
 @media only screen and (min-width: 800px) { /*start of TABLET media query*/
+	.home-app-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 	.lgb-games-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -1901,6 +2025,9 @@ select {
 
 
 @media only screen and (min-width: 1200px) { /*start of DESKTOP media query*/
+	.home-app-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
 	.lgb-games-grid {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}

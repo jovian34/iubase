@@ -82,7 +82,15 @@
         <nav class="section-navigation" aria-label="Section navigation">
           <a href="{% url 'pt_index' %}">Player Tracking</a>
           <a href="{% url 'conf_index' %}">Conference</a>
+          <a href="{% url 'news:podcasts' %}">Podcasts</a>
         </nav>
+        {% if perms.index.view_trafficcounter or perms.index.delete_trafficcounter %}
+        <nav class="site-admin-navigation" aria-label="Site administration">
+          <span>ADMIN TOOLS</span>
+          {% if perms.index.view_trafficcounter %}<a href="{% url 'current_months_traffic' %}">Current Month's Traffic</a>{% endif %}
+          {% if perms.index.delete_trafficcounter %}<button class="delete-button navigation-delete-control" hx-delete="{% url 'last_months_traffic' %}" hx-confirm="Are you sure you want to DELETE last months traffic data? This is not reversible" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-swap="none" type="button">Delete Last Month's Traffic</button>{% endif %}
+        </nav>
+        {% endif %}
       </div>
 
       {% block sidebar %}{% endblock sidebar %}

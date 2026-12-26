@@ -64,7 +64,7 @@ def last_months_traffic(request):
     first_of_month = get_first_of_current_month()
     traf = index_models.TrafficCounter.objects.filter(timestamp__lt=first_of_month)
     traf.delete()
-    return shortcuts.redirect(index)
+    return shortcuts.redirect("/")
 
 
 @auth.permission_required("index.view_trafficcounter")

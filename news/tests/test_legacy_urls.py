@@ -211,7 +211,8 @@ def test_news_archive_filter_is_rendered_and_kept_in_pagination(client):
 
     assert 'name="year"' in content
     assert 'name="month"' in content
-    assert content.count('class="news-filter-field"') == 2
+    assert 'aria-label="Filter news by year"' in content
+    assert 'aria-label="Filter news by month"' in content
     assert "/news/?year=2026&amp;month=12&amp;page=2" in content
 
 

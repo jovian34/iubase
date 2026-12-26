@@ -29,18 +29,14 @@
       <a class="news-filter-link{% if page_title == 'Talking Hoosier Baseball' %} is-active{% endif %}"{% if page_title == 'Talking Hoosier Baseball' %} aria-current="page"{% endif %} href="/news/podcasts/">Podcast episodes</a>
     </nav>
     <form class="news-archive-filters" method="get" action="{{ request.path }}">
-      <label class="news-filter-field" for="news-year"><span>Year</span>
-        <select id="news-year" name="year">
+      <select id="news-year" name="year" aria-label="Filter news by year">
           <option value="">All years</option>
           {% for year in years %}<option value="{{ year }}"{% if selected_year == year|stringformat:'s' %} selected{% endif %}>{{ year }}</option>{% endfor %}
-        </select>
-      </label>
-      <label class="news-filter-field" for="news-month"><span>Month</span>
-        <select id="news-month" name="month">
+      </select>
+      <select id="news-month" name="month" aria-label="Filter news by month">
           <option value="">All months</option>
           {% for month_number, month_name in months %}<option value="{{ month_number }}"{% if selected_month == month_number|stringformat:'s' %} selected{% endif %}>{{ month_name }}</option>{% endfor %}
-        </select>
-      </label>
+      </select>
       <button type="submit">Filter</button>
       {% if selected_year or selected_month %}<a href="{{ request.path }}">Clear</a>{% endif %}
     </form>

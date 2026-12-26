@@ -2,13 +2,11 @@
 
 <a href="{% url "games" %}"><button>Hide Completed Games</button></a>
 <form class="lgb-completed-filters" hx-get="{% url 'past_games' %}" hx-target="#past-games" hx-trigger="change" hx-include="this">
-    <label for="completed-year">Year</label>
-    <select id="completed-year" name="year">
+    <select id="completed-year" name="year" aria-label="Filter completed games by year">
         <option value="">All years</option>
         {% for year in years %}<option value="{{ year }}"{% if selected_year == year|stringformat:'s' %} selected{% endif %}>{{ year }}</option>{% endfor %}
     </select>
-    <label for="completed-month">Month</label>
-    <select id="completed-month" name="month">
+    <select id="completed-month" name="month" aria-label="Filter completed games by month">
         <option value="">All months</option>
         {% for month_number, month_name in months %}<option value="{{ month_number }}"{% if selected_month == month_number|stringformat:'s' %} selected{% endif %}>{{ month_name }}</option>{% endfor %}
     </select>

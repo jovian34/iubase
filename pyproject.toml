@@ -1,6 +1,6 @@
 [project]
 name = "iubase"
-version = "2026.12.25.2052"
+version = "2026.12.25.2114"
 requires-python = "==3.15.3"
 dependencies = [
     "asgiref==3.14.0",

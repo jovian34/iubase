@@ -490,3 +490,13 @@ def test_live_game_blog_scoreboards_use_team_abbreviations(
     assert response.status_code == 200
     assert ">IU</th>" in content
     assert ">UK</th>" in content
+
+
+@pytest.mark.django_db
+def test_scoreboard_values_use_compact_cells_for_single_digits(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+    content = response.content.decode()
+
+    assert 'class="lgb-scoreboard-value lgb-scoreboard-value-compact"' in content

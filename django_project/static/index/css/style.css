@@ -1147,7 +1147,7 @@ h3.b1g-text a{
 	margin: 0.75rem 0;
 	max-width: 100%;
 	text-shadow: none;
-	width: 24rem;
+	width: auto;
 }
 
 .lgb-scoreboard-status-table {
@@ -1173,6 +1173,7 @@ h3.b1g-text a{
 	color: #f7eee5;
 	font-size: 0.8rem;
 	letter-spacing: 0.08em;
+	padding-bottom: 0.1rem;
 }
 
 .lgb-scoreboard-status-table td {
@@ -1229,7 +1230,8 @@ h3.b1g-text a{
 	background: #101010;
 	border: 2px solid #713640;
 	color: #ffb52e;
-	min-width: 7rem;
+	min-width: 0;
+	white-space: nowrap;
 	font-family: "Courier New", monospace;
 	font-size: 1rem;
 	font-weight: 700;
@@ -1241,13 +1243,19 @@ h3.b1g-text a{
 	background: #101010;
 	border: 2px solid #713640;
 	color: #ff9f1c;
-	min-width: 2.5rem;
+	min-width: 1.5rem;
 	text-shadow: 0 0 0.4rem rgba(255, 145, 20, 0.85);
 }
 
+.lgb-scoreboard-table .lgb-scoreboard-value-compact {
+	min-width: 0;
+	padding-left: 0.25rem;
+	padding-right: 0.25rem;
+}
+
 .lgb-scoreboard-table thead th:not(:first-child) {
-	min-width: 3rem;
-	padding-bottom: 0.65rem;
+	min-width: 0;
+	padding-bottom: 0.1rem;
 }
 
 .lgb-scoreboard-table tbody tr + tr th,

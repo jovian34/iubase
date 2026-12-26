@@ -30,6 +30,15 @@ def test_team_model_string_def(client, teams):
 
 
 @pytest.mark.django_db
+def test_team_model_has_optional_five_character_abbreviation(teams):
+    abbreviation_field = teams.indiana._meta.get_field("abbreviation")
+
+    assert abbreviation_field.max_length == 5
+    assert abbreviation_field.null is True
+    assert abbreviation_field.blank is True
+
+
+@pytest.mark.django_db
 def test_stadium_model_stored_all_fields(client, stadiums):
     assert stadiums.bart.address == "1873 N Fee Ln"
     assert stadiums.bart.city == "Bloomington"

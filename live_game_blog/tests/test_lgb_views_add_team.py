@@ -18,6 +18,7 @@ def test_add_team_get_renders_form(admin_client,):
     assert "URL for the team" in response.content.decode()
     assert "Add Team" in response.content.decode()
     assert "Current Conference" in response.content.decode()
+    assert "Abbreviation" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -64,6 +65,63 @@ def test_add_team_and_confirm_conference_team_saved(
     pfw_hor = conf_models.ConfTeam.objects.last()
     assert pfw_hor.team.team_name == "Purdue Ft. Wayne"
     assert pfw_hor.conference.abbrev == "HOR"
+
+
+@pytest.mark.django_db
+def test_add_team_saves_team_abbreviation(admin_client, forms, conferences):
+    team_data = {**forms.pfw, "abbreviation": "PFW"}
+
+    response = admin_client.post(reverse("add_team"), team_data)
+
+    assert response.status_code == 302
+    assert lgb_models.Team.objects.get(team_name="Purdue Ft. Wayne").abbreviation == "PFW"
+
+
+@pytest.mark.django_db
+def test_bulk_team_abbreviation_editor_lists_existing_teams(admin_client, teams):
+    response = admin_client.get(reverse("edit_team_abbreviations"))
+
+    assert response.status_code == 200
+    assert "Indiana" in response.content.decode()
+    assert "Coastal Carolina" in response.content.decode()
+    assert "abbreviation" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_bulk_team_abbreviation_editor_saves_all_teams_in_one_post(
+    admin_client, teams
+):
+    response = admin_client.post(
+        reverse("edit_team_abbreviations"),
+        {
+            "teams-TOTAL_FORMS": "2",
+            "teams-INITIAL_FORMS": "2",
+            "teams-MIN_NUM_FORMS": "0",
+            "teams-MAX_NUM_FORMS": "1000",
+            "teams-0-id": str(teams.indiana.pk),
+            "teams-0-team_name": "Indiana",
+            "teams-0-abbreviation": "IU",
+            "teams-1-id": str(teams.duke.pk),
+            "teams-1-team_name": "Duke",
+            "teams-1-abbreviation": "DUKE",
+        },
+        follow=True,
+    )
+
+    assert response.status_code == 200
+    teams.indiana.refresh_from_db()
+    teams.duke.refresh_from_db()
+    assert teams.indiana.abbreviation == "IU"
+    assert teams.duke.abbreviation == "DUKE"
+
+
+@pytest.mark.django_db
+def test_bulk_team_abbreviation_editor_requires_permission(
+    client, teams, logged_user_schwarbs
+):
+    response = client.get(reverse("edit_team_abbreviations"))
+
+    assert response.status_code == 403
 
 
 @pytest.mark.django_db

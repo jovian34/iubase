@@ -7,6 +7,7 @@ from live_game_blog.choices import GAME_STATUS, INNING_PART_CHOICES, OUTS_CHOICE
 
 class Team(models.Model):
     team_name = models.CharField(null=False, max_length=64, unique=True)
+    abbreviation = models.CharField(null=True, blank=True, max_length=5)
     mascot = models.CharField(null=False, max_length=64)
     logo = models.URLField()
     stats = models.URLField()

@@ -36,6 +36,7 @@ def validate_posted_add_team_form_save_then_redirect(request):
 def save_team(form):
     add_team = lgb_models.Team(
         team_name=form.cleaned_data["team_name"],
+        abbreviation=form.cleaned_data["abbreviation"],
         mascot=form.cleaned_data["mascot"],
         logo=form.cleaned_data["logo"],
         stats=form.cleaned_data["stats"],
@@ -54,3 +55,24 @@ def initialize_blank_add_team_form_and_render_template(request):
     }
     template_path = "live_game_blog/add_team.html"
     return shortcuts.render(request, template_path, context)
+
+
+@auth.login_required
+def edit_abbreviations(request):
+    if not request.user.has_perm("live_game_blog.change_team"):
+        return http.HttpResponseForbidden()
+
+    formset = lgb_forms.TeamAbbreviationFormSet(
+        request.POST or None,
+        queryset=lgb_models.Team.objects.all().order_by("team_name"),
+        prefix="teams",
+    )
+    if request.method == "POST" and formset.is_valid():
+        formset.save()
+        return shortcuts.redirect(urls.reverse("edit_team_abbreviations"))
+
+    return shortcuts.render(
+        request,
+        "live_game_blog/edit_team_abbreviations.html",
+        {"formset": formset, "page_title": "Edit Team Abbreviations"},
+    )

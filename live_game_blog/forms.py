@@ -141,6 +141,7 @@ class AddNeutralGame(AddGameForm):
 
 class AddTeamForm(forms.Form):
     team_name = forms.CharField(label="Team Name")
+    abbreviation = forms.CharField(label="Abbreviation", max_length=5, required=False)
     mascot = forms.CharField(label="Team Mascot")
     logo = forms.URLField(
         label="URL for the team's logo",
@@ -162,6 +163,14 @@ class AddTeamForm(forms.Form):
         label="Year team joined current conference",
         min_value=1800,
     )
+
+
+TeamAbbreviationFormSet = forms.modelformset_factory(
+    lgb_models.Team,
+    fields=("team_name", "abbreviation"),
+    extra=0,
+    can_delete=False,
+)
 
 
 class AddHomeStadiumDataForm(forms.Form):

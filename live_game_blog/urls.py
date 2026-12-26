@@ -22,6 +22,11 @@ urlpatterns = [
     path("live_game_blog/<game_pk>/", live_game_blog.view, name="live_game_blog"),
     path("add_game/", add_game.view, name="add_game"),
     path("add_team/", add_team.view, name="add_team"),
+    path(
+        "edit_team_abbreviations/",
+        add_team.edit_abbreviations,
+        name="edit_team_abbreviations",
+    ),
     path("stadiums/", stadiums.view, name="stadiums"),
     path(
         "add_home_stadium_data/<team_pk>/",

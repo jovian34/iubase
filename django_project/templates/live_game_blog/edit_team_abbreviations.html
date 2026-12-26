@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block header %}<h1>{{ page_title }}</h1>{% endblock %}
+
+{% block content %}
+<div class="column-12 clear-both">
+    <div class="column-3"></div>
+    <div class="column-6">
+        <form action="{% url 'edit_team_abbreviations' %}" method="post">
+            {% csrf_token %}
+            {{ formset.management_form }}
+            {% for form in formset %}
+                <div class="team-abbreviation-row">
+                    {{ form.id }}
+                    <strong>{{ form.instance.team_name }}</strong>
+                    {{ form.abbreviation.label_tag }} {{ form.abbreviation }}
+                    {{ form.team_name.as_hidden }}
+                    {{ form.errors }}
+                </div>
+            {% endfor %}
+            <button class="edit-button" type="submit">Save Abbreviations</button>
+        </form>
+    </div>
+    <div class="column-3"></div>
+</div>
+{% endblock %}

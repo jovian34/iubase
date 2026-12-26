@@ -796,7 +796,9 @@ a.edit-button {
 	padding: 0.45rem 0.7rem;
 }
 
-.news-pagination a {
+.news-pagination a,
+.news-pagination a:link,
+.news-pagination a:visited {
 	background: var(--crimson);
 	color: var(--white);
 	font-weight: 700;
@@ -1319,6 +1321,7 @@ h3 {
 }
 
 .primary-navigation a,
+.primary-navigation a:link,
 .primary-navigation a:visited {
 	border-radius: 0.25rem;
 	color: var(--white);

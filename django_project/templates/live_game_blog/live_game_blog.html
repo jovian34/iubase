@@ -235,8 +235,8 @@
                 <table class="lgb-scoreboard-table">
                     <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
                     <tbody>
-                        <tr><th scope="row">{{ game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.away_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.away_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.away_errors }}</td></tr>
-                        <tr><th scope="row">{{ game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.home_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.home_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.home_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.away_team.abbreviation|default:game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.away_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.away_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.away_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.home_team.abbreviation|default:game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ last_score.home_runs }}</td><td class="lgb-scoreboard-value">{{ last_score.home_hits }}</td><td class="lgb-scoreboard-value">{{ last_score.home_errors }}</td></tr>
                     </tbody>
                 </table>
                 </div>
@@ -272,8 +272,8 @@
                 <table class="lgb-scoreboard-table">
                     <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
                     <tbody>
-                        <tr><th scope="row">{{ game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_errors }}</td></tr>
-                        <tr><th scope="row">{{ game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.away_team.abbreviation|default:game.away_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.away_errors }}</td></tr>
+                        <tr><th scope="row">{{ game.home_team.abbreviation|default:game.home_team.mascot }}</th><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_runs }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_hits }}</td><td class="lgb-scoreboard-value">{{ entry.scoreboard.home_errors }}</td></tr>
                     </tbody>
                 </table>
                 </div>

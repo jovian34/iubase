@@ -473,3 +473,20 @@ def test_live_game_blog_entries_use_card_and_scoreboard_sections(
     assert "OUTS" in content
     assert 'class="lgb-scoreboard-status-table"' in content
     assert 'class="lgb-scoreboard-display"' in content
+
+
+@pytest.mark.django_db
+def test_live_game_blog_scoreboards_use_team_abbreviations(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    games.iu_uk_mon.away_team.abbreviation = "IU"
+    games.iu_uk_mon.away_team.save()
+    games.iu_uk_mon.home_team.abbreviation = "UK"
+    games.iu_uk_mon.home_team.save()
+
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert ">IU</th>" in content
+    assert ">UK</th>" in content

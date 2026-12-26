@@ -64,10 +64,10 @@ def test_homepage_links_to_news_and_existing_apps(client):
     ):
         assert f'href="{reverse(route_name)}"'.encode() in response.content
 
-    section_navigation = response.content.decode().split(
-        'class="section-navigation"', 1
+    primary_navigation = response.content.decode().split(
+        'class="primary-navigation"', 1
     )[1].split("</nav>", 1)[0]
-    assert f'href="{reverse("news:podcasts")}"' in section_navigation
+    assert f'href="{reverse("news:podcasts")}"' in primary_navigation
 
 
 @pytest.mark.django_db

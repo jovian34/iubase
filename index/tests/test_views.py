@@ -59,14 +59,15 @@ def test_index_hit_adds_traffic(client, agents):
 
 
 @pytest.mark.django_db
-def test_base_navigation_has_two_always_visible_bands(client, agents):
+def test_base_navigation_has_one_segmented_public_bar(client, agents):
     response = client.get("/")
     content = response.content.decode()
 
     assert content.count('aria-label="Primary navigation"') == 1
-    assert content.count('aria-label="Section navigation"') == 1
+    assert 'aria-label="Section navigation"' not in content
     assert 'class="primary-navigation"' in content
-    assert 'class="section-navigation"' in content
+    for label in ("Home", "News", "Live Game Blogs", "Player Tracking", "Conference", "Podcasts"):
+        assert f">{label}</a>" in content
 
 
 @pytest.mark.django_db

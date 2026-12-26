@@ -61,16 +61,20 @@
 
     <div id="contentWrapper">
 
-      <div class="column-12 clear-both">
-
-        <div class="column-3"></div>
-
-        <div class="column-6">
-          <a href="/">
-            <img id="iubase-logo" src="https://live.staticflickr.com/65535/53826570535_5ea23e55bc_c.jpg">
-          </a>{% block header %}<h1>iubase.com Apps</h1>{% endblock %}
+      <div class="site-branding {% if request.path == '/' %}site-branding-home{% else %}site-branding-page{% endif %}">
+        {% if request.path == '/' %}
+          <a class="site-branding-home-logo" href="/" aria-label="IUBase home">
+            <img class="site-branding-logo" src="https://live.staticflickr.com/65535/53826570535_5ea23e55bc_c.jpg" alt="IUBase">
+          </a>
+        {% endif %}
+        <div class="site-branding-title">
+          {% block header %}<h1>iubase.com Apps</h1>{% endblock %}
         </div>
-
+        {% if request.path != '/' %}
+          <a class="site-branding-page-logo" href="/" aria-label="IUBase home">
+            <img class="site-branding-logo" src="https://live.staticflickr.com/65535/53826570535_5ea23e55bc_c.jpg" alt="IUBase">
+          </a>
+        {% endif %}
       </div><!-- end of banner -->
 
       <div class="column-12 clear-both site-navigation-wrap">
@@ -78,8 +82,6 @@
           <a href="/">Home</a>
           <a href="{% url 'news:index' %}">News</a>
           <a href="{% url 'games' %}">Live Game Blogs</a>
-        </nav>
-        <nav class="section-navigation" aria-label="Section navigation">
           <a href="{% url 'pt_index' %}">Player Tracking</a>
           <a href="{% url 'conf_index' %}">Conference</a>
           <a href="{% url 'news:podcasts' %}">Podcasts</a>

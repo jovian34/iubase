@@ -13,8 +13,10 @@
 
 {% block content %}
 
-{% include "live_game_blog/includes/game_list.html" %}
+<div class="lgb-games-index-main">
+    {% include "live_game_blog/includes/game_admin_navigation.html" %}
+</div>
 
-{% include "live_game_blog/includes/add_game_button.html" %}
+{% include "live_game_blog/includes/game_list.html" %}
 
 {% endblock %}

@@ -30,6 +30,9 @@ def test_news_index_lists_published_articles_newest_first(client):
     assert response.status_code == 200
     content = response.content.decode()
     assert content.index(newer.title) < content.index(older.title)
+    assert 'class="news-filter-link is-active" aria-current="page" href="/news/">All news</a>' in content
+    assert 'class="news-article-grid"' in content
+    assert 'class="news-index-main"' in content
     assert b'href="/news/podcasts/">Podcast episodes</a>' in response.content
     assert index_models.TrafficCounter.objects.filter(page="News Index").exists()
 
@@ -89,6 +92,7 @@ def test_podcast_news_filter_lists_only_published_podcast_episodes(client):
 
     assert response.status_code == 200
     assert b'href="/news/">All news</a>' in response.content
+    assert b'class="news-filter-link is-active" aria-current="page" href="/news/podcasts/">Podcast episodes</a>' in response.content
     assert episode.title.encode() in response.content
     assert b"Regular news story" not in response.content
     assert b"Unpublished podcast episode" not in response.content
@@ -119,6 +123,76 @@ def test_news_index_paginates_published_articles(client):
     assert second_page.status_code == 200
     assert b"Paginated news article 20" in second_page.content
     assert b'href="/news/"' in second_page.content
+
+
+@pytest.mark.django_db
+def test_news_index_filters_by_year_and_month(client):
+    september = Article.objects.create(
+        title="September report",
+        slug="september-report",
+        body="September body",
+        wordpress_url="https://iubase.com/september-report/",
+        published_at="2026-09-12T12:00:00-04:00",
+    )
+    october = Article.objects.create(
+        title="October report",
+        slug="october-report",
+        body="October body",
+        wordpress_url="https://iubase.com/october-report/",
+        published_at="2026-10-12T12:00:00-04:00",
+    )
+
+    response = client.get("/news/?year=2026&month=9")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert september.title in content
+    assert october.title not in content
+
+
+@pytest.mark.django_db
+def test_news_index_filters_by_year_without_month(client):
+    Article.objects.create(
+        title="Older report",
+        slug="older-report-filter-year",
+        body="Older body",
+        wordpress_url="https://iubase.com/older-report-filter-year/",
+        published_at="2025-09-12T12:00:00-04:00",
+    )
+    current = Article.objects.create(
+        title="Current year report",
+        slug="current-year-report",
+        body="Current body",
+        wordpress_url="https://iubase.com/current-year-report/",
+        published_at="2026-10-12T12:00:00-04:00",
+    )
+
+    response = client.get("/news/?year=2026")
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert current.title in content
+    assert "Older report" not in content
+
+
+@pytest.mark.django_db
+def test_news_archive_filter_is_rendered_and_kept_in_pagination(client):
+    for index in range(21):
+        Article.objects.create(
+            title=f"Filtered report {index:02d}",
+            slug=f"filtered-report-{index:02d}",
+            body="Report body",
+            wordpress_url=f"https://iubase.com/filtered-report-{index:02d}/",
+            published_at=timezone.now() - timedelta(days=index),
+        )
+
+    response = client.get("/news/?year=2026&month=12")
+    content = response.content.decode()
+
+    assert 'name="year"' in content
+    assert 'name="month"' in content
+    assert content.count('class="news-filter-field"') == 2
+    assert "/news/?year=2026&amp;month=12&amp;page=2" in content
 
 
 @pytest.mark.django_db

@@ -32,4 +32,15 @@ def view(request, spring_year=spring_year):
         "page_title": f"{spring_year} Indiana University Baseball Schedule",
         "spring_year": int(spring_year),
     }
+    games = list(context["games"])
+    final_scoreboards = lgb_models.Scoreboard.objects.filter(
+        game_id__in=[game.pk for game in games],
+        game_status__in=("final", "cancelled", "post-game"),
+    ).order_by("-update_time")
+    scoreboard_by_game = {}
+    for scoreboard in final_scoreboards:
+        scoreboard_by_game.setdefault(scoreboard.game_id, scoreboard)
+    for game in games:
+        game.completed_scoreboard = scoreboard_by_game.get(game.pk)
+    context["games"] = games
     return shortcuts.render(request, template_path, context)

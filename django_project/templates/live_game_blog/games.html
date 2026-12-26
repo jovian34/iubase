@@ -7,17 +7,33 @@
 
 {% block content %}
 
-{% include "live_game_blog/includes/game_list.html" %}
-
-{% include "live_game_blog/includes/add_game_button.html" %}
-
-
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6" id="past-games">
-        <a href="{% url "schedule" %}"><button>Show full schedule</button></a>
-        <button hx-trigger="click" hx-get="{% url "past_games" %}" hx-target="#past-games">Show Completed Games</button>
-    </div>
+<div class="lgb-games-index-main">
+    <nav class="lgb-games-index-navigation" aria-label="Game index navigation">
+        <a class="{% if view_mode == 'upcoming' %}is-active{% endif %}" href="{% url 'games' %}"{% if view_mode == 'upcoming' %} aria-current="page"{% endif %}>Upcoming Games</a>
+        <a class="{% if view_mode == 'completed' %}is-active{% endif %}" href="{% url 'games' %}?view=completed"{% if view_mode == 'completed' %} aria-current="page"{% endif %}>Completed Games</a>
+        <a href="{% url 'schedule' %}">Full Season Schedule</a>
+    </nav>
+    {% include "live_game_blog/includes/game_admin_navigation.html" %}
 </div>
+
+{% if view_mode == "completed" %}
+<main class="lgb-games-index-main">
+    <form class="lgb-completed-filters" method="get" action="{% url 'games' %}">
+        <input type="hidden" name="view" value="completed">
+        <label for="completed-year">Year</label>
+        <select id="completed-year" name="year"><option value="">All years</option>{% for year in years %}<option value="{{ year }}"{% if selected_year == year|stringformat:'s' %} selected{% endif %}>{{ year }}</option>{% endfor %}</select>
+        <label for="completed-month">Month</label>
+        <select id="completed-month" name="month"><option value="">All months</option>{% for month_number, month_name in months %}<option value="{{ month_number }}"{% if selected_month == month_number|stringformat:'s' %} selected{% endif %}>{{ month_name }}</option>{% endfor %}</select>
+        <button type="submit">Filter</button>
+    </form>
+    <div class="lgb-games-grid">
+        {% for scoreboard in completed_games %}
+            {% include "live_game_blog/partials/completed_game_card.html" %}
+        {% empty %}<p>No completed games match these filters.</p>{% endfor %}
+    </div>
+</main>
+{% else %}
+{% include "live_game_blog/includes/game_list.html" %}
+{% endif %}
 
 {% endblock %}

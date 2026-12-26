@@ -493,6 +493,16 @@ def test_live_game_blog_scoreboards_use_team_abbreviations(
 
 
 @pytest.mark.django_db
+def test_cancelled_live_game_blog_status_strip_says_cancelled(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    response = client.get(reverse("live_game_blog", args=[games.iu_mo_rain.pk]))
+
+    assert response.status_code == 200
+    assert ">Cancelled</td>" in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_scoreboard_values_use_compact_cells_for_single_digits(
     client, games, scoreboards, entries, conf_teams, conferences
 ):

@@ -23,32 +23,49 @@
 
 {% block content %}
 <div class="column-12 clear-both">
-  <div class="column-3"></div>
-  <main class="column-6">
+  <main class="news-index-main">
     <nav class="news-filters" aria-label="News filter">
-      <a href="/news/">All news</a>
-      <a href="/news/podcasts/">Podcast episodes</a>
+      <a class="news-filter-link{% if page_title == 'IUBase News' %} is-active{% endif %}"{% if page_title == 'IUBase News' %} aria-current="page"{% endif %} href="/news/">All news</a>
+      <a class="news-filter-link{% if page_title == 'Talking Hoosier Baseball' %} is-active{% endif %}"{% if page_title == 'Talking Hoosier Baseball' %} aria-current="page"{% endif %} href="/news/podcasts/">Podcast episodes</a>
     </nav>
-    {% for article in articles %}
-      <article class="news-index-card">
-        {% if article.featured_image_url %}
-          <img class="news-index-image" src="{{ article.featured_image_url }}" alt="{{ article.title }}">
-        {% endif %}
-        <h2><a href="/{{ article.slug }}/">{{ article.title }}</a></h2>
-        {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
-        <p>{{ article.published_at|date:"F j, Y" }}</p>
-      </article>
-    {% empty %}
-      <p>No articles have been published yet.</p>
-    {% endfor %}
+    <form class="news-archive-filters" method="get" action="{{ request.path }}">
+      <label class="news-filter-field" for="news-year"><span>Year</span>
+        <select id="news-year" name="year">
+          <option value="">All years</option>
+          {% for year in years %}<option value="{{ year }}"{% if selected_year == year|stringformat:'s' %} selected{% endif %}>{{ year }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="news-filter-field" for="news-month"><span>Month</span>
+        <select id="news-month" name="month">
+          <option value="">All months</option>
+          {% for month_number, month_name in months %}<option value="{{ month_number }}"{% if selected_month == month_number|stringformat:'s' %} selected{% endif %}>{{ month_name }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="submit">Filter</button>
+      {% if selected_year or selected_month %}<a href="{{ request.path }}">Clear</a>{% endif %}
+    </form>
+    <div class="news-article-grid">
+      {% for article in articles %}
+        <article class="news-index-card">
+          {% if article.featured_image_url %}
+            <img class="news-index-image" src="{{ article.featured_image_url }}" alt="{{ article.title }}">
+          {% endif %}
+          <h2><a href="/{{ article.slug }}/">{{ article.title }}</a></h2>
+          {% if article.byline %}<p>By {{ article.byline }}</p>{% endif %}
+          <p>{{ article.published_at|date:"F j, Y" }}</p>
+        </article>
+      {% empty %}
+        <p>No articles have been published yet.</p>
+      {% endfor %}
+    </div>
     {% if page_obj.has_other_pages %}
       <nav class="news-pagination" aria-label="News pages">
         {% if page_obj.has_previous %}
-          <a href="{{ request.path }}{% if page_obj.previous_page_number > 1 %}?page={{ page_obj.previous_page_number }}{% endif %}">Previous</a>
+          <a href="{{ request.path }}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}{% if page_obj.previous_page_number > 1 %}page={{ page_obj.previous_page_number }}{% endif %}">Previous</a>
         {% endif %}
         <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
-          <a href="{{ request.path }}?page={{ page_obj.next_page_number }}">Next</a>
+          <a href="{{ request.path }}?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>
         {% endif %}
       </nav>
     {% endif %}

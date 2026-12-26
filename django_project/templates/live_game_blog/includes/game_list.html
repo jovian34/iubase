@@ -1,10 +1,15 @@
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
-        <img  class="fade-me-in-2s" src="https://iubase.com/wp-content/uploads/2026/05/IMG_2960-880x660.jpg" id="player-photo">  
-        <hr>
+<div class="lgb-games-index-main">
+        <section class="lgb-games-grid" aria-label="Upcoming games">
         {% for game in games %}
-            <div class="column-12 clear-both">
+            {% if game.completed_scoreboard %}
+                {% with scoreboard=game.completed_scoreboard %}
+                    {% include "live_game_blog/partials/completed_game_card.html" %}
+                {% endwith %}
+            {% else %}
+            <article class="lgb-game-card{% if game.neutral_site %} lgb-game-card-neutral{% elif game.home_team.team_name == 'Indiana' %} lgb-game-card-indiana-home{% elif game.away_team.team_name == 'Indiana' %} lgb-game-card-indiana-away{% endif %}">
+                {% if game.stadium_config.photo %}
+                    <img class="lgb-game-stadium-image" src="{{ game.stadium_config.photo }}" alt="{{ game.stadium_config.stadium_name }}">
+                {% endif %}
                 <img class="team-logo" src="{{ game.home_team.logo }}">
                 <img class="team-logo" src="{{ game.away_team.logo }}">
                 <h3>
@@ -51,12 +56,8 @@
                 {% endif %}
 
                 {% endif %}
-            </div>
-
-            <div class="column-12 clear-both">    
-                <p></p>
-                <hr class="crimson">
-            </div>
+            </article>
+            {% endif %}
         {% endfor %}
-    </div>
+        </section>
 </div>

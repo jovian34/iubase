@@ -24,7 +24,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Varela+Round&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Varela+Round&family=VT323&display=swap" rel="stylesheet">
     <link rel="stylesheet" type="text/css"
           href="{% static 'index/css/style.css' %}?{% cache_bust %}">
     <style>
@@ -71,16 +71,21 @@
           </a>{% block header %}<h1>iubase.com Apps</h1>{% endblock %}
         </div>
 
-        <div class="column-3">
-          <button class="fade-me-in-5s"><a href="/">Home</a></button>
-          <button class="fade-me-in-2s"><a href="{% url 'news:index' %}">News</a></button>
-          <button class="fade-me-in-2s"><a href="{% url "games" %}">Live Game Blogs</a></button>
-          <button class="fade-me-in-2s"><a href="{% url "pt_index" %}">Player Tracking</a></button>
-          <button class="fade-me-in-2s"><a href="{% url "conf_index" %}">Conference</a></button>
-          {% block sidebar %}{% endblock sidebar %}
-        </div>
-        
       </div><!-- end of banner -->
+
+      <div class="column-12 clear-both site-navigation-wrap">
+        <nav class="primary-navigation" aria-label="Primary navigation">
+          <a href="/">Home</a>
+          <a href="{% url 'news:index' %}">News</a>
+          <a href="{% url 'games' %}">Live Game Blogs</a>
+        </nav>
+        <nav class="section-navigation" aria-label="Section navigation">
+          <a href="{% url 'pt_index' %}">Player Tracking</a>
+          <a href="{% url 'conf_index' %}">Conference</a>
+        </nav>
+      </div>
+
+      {% block sidebar %}{% endblock sidebar %}
 
           {% block content %}{% endblock %}
 

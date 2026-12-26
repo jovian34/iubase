@@ -116,6 +116,7 @@
 {% endblock %}
 
 {% block sidebar %}
+<aside class="column-3 site-sidebar-column">
 {% if perms.live_game_blog.change_game %}
     {% if game.stadium_config.home_dugout %}
         {% if game.stadium_config.home_dugout != "first" and game.stadium_config.home_dugout != "third" %}
@@ -193,6 +194,7 @@
 </div>
 {% endif %}
 
+ </aside>
 {% endblock sidebar %}
 
 {% block content %}
@@ -230,7 +232,7 @@
                 <div class="lgb-scoreboard-display">
                 <table class="lgb-scoreboard-status-table">
                     <thead><tr><th></th><th>INN</th><th>OUTS</th></tr></thead>
-                    <tbody><tr><td>Final</td><td>{{ last_score.inning_num }}</td><td></td></tr></tbody>
+                    <tbody><tr><td>{% if last_score.game_status == "cancelled" %}Cancelled{% else %}Final{% endif %}</td><td>{{ last_score.inning_num }}</td><td></td></tr></tbody>
                 </table>
                 <table class="lgb-scoreboard-table">
                     <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
@@ -264,7 +266,7 @@
                 <table class="lgb-scoreboard-status-table">
                     <thead><tr><th></th><th>INN</th><th>OUTS</th></tr></thead>
                     <tbody><tr>
-                        <td>{% if entry.scoreboard.game_status == "final" %}Final{% elif entry.scoreboard.outs == 3 %}{% if entry.scoreboard.inning_part == "Top" %}Middle{% else %}End{% endif %}{% else %}{{ entry.scoreboard.inning_part }}{% endif %}</td>
+                        <td>{% if entry.scoreboard.game_status == "cancelled" %}Cancelled{% elif entry.scoreboard.game_status == "final" %}Final{% elif entry.scoreboard.outs == 3 %}{% if entry.scoreboard.inning_part == "Top" %}Middle{% else %}End{% endif %}{% else %}{{ entry.scoreboard.inning_part }}{% endif %}</td>
                         <td>{{ entry.scoreboard.inning_num }}</td>
                         <td>{% if entry.scoreboard.outs != 3 and entry.scoreboard.game_status != "final" %}{{ entry.scoreboard.outs }}{% endif %}</td>
                     </tr></tbody>

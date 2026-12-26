@@ -1,0 +1,27 @@
+<article class="lgb-game-card{% if scoreboard.game.neutral_site %} lgb-game-card-neutral{% elif scoreboard.game.home_team.team_name == 'Indiana' %} lgb-game-card-indiana-home{% elif scoreboard.game.away_team.team_name == 'Indiana' %} lgb-game-card-indiana-away{% endif %}">
+    {% if scoreboard.game.featured_image %}
+        <img class="lgb-game-stadium-image" src="{{ scoreboard.game.featured_image }}" alt="{{ scoreboard.game }}">
+    {% elif scoreboard.game.stadium_config.photo %}
+        <img class="lgb-game-stadium-image" src="{{ scoreboard.game.stadium_config.photo }}" alt="{{ scoreboard.game.stadium_config.stadium_name }}">
+    {% else %}
+        <div class="lgb-game-stadium-image lgb-completed-card-image-placeholder" aria-hidden="true"></div>
+    {% endif %}
+    <img class="lgb-completed-team-logo team-logo" src="{{ scoreboard.game.away_team.logo }}" alt="{{ scoreboard.game.away_team }} logo">
+    <img class="lgb-completed-team-logo team-logo" src="{{ scoreboard.game.home_team.logo }}" alt="{{ scoreboard.game.home_team }} logo">
+    <h3><a href="{% url 'live_game_blog' scoreboard.game.pk %}">{{ scoreboard.game.away_team }}{% if scoreboard.game.neutral_site %} vs. {% else %} at {% endif %}{{ scoreboard.game.home_team }}</a></h3>
+    <p>{{ scoreboard.game.first_pitch|date:"D, M. j, Y" }}</p>
+    {% if scoreboard.game.event %}<p class="lgb-completed-game-event"><em>{{ scoreboard.game.event }}</em></p>{% endif %}
+    <div class="lgb-scoreboard-display">
+        <table class="lgb-scoreboard-status-table">
+            <thead><tr><th></th><th>INN</th><th>OUTS</th></tr></thead>
+            <tbody><tr><td>{% if scoreboard.game_status == "cancelled" %}Cancelled{% else %}Final{% endif %}</td><td>{{ scoreboard.inning_num }}</td><td></td></tr></tbody>
+        </table>
+        <table class="lgb-scoreboard-table">
+            <thead><tr><th></th><th>RUNS</th><th>HITS</th><th>ERR</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{{ scoreboard.game.away_team.abbreviation|default:scoreboard.game.away_team.mascot }}</th><td class="lgb-scoreboard-value{% if scoreboard.away_runs < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.away_runs }}</td><td class="lgb-scoreboard-value{% if scoreboard.away_hits < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.away_hits }}</td><td class="lgb-scoreboard-value{% if scoreboard.away_errors < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.away_errors }}</td></tr>
+                <tr><th scope="row">{{ scoreboard.game.home_team.abbreviation|default:scoreboard.game.home_team.mascot }}</th><td class="lgb-scoreboard-value{% if scoreboard.home_runs < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.home_runs }}</td><td class="lgb-scoreboard-value{% if scoreboard.home_hits < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.home_hits }}</td><td class="lgb-scoreboard-value{% if scoreboard.home_errors < 10 %} lgb-scoreboard-value-compact{% endif %}">{{ scoreboard.home_errors }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</article>

@@ -1,0 +1,8 @@
+{% if perms.live_game_blog.add_game or perms.live_game_blog.add_team or perms.live_game_blog.add_stadium or perms.live_game_blog.change_team %}
+<nav class="lgb-games-admin-navigation" aria-label="Game administration">
+    {% if perms.live_game_blog.add_game %}<a href="{% url 'add_game' %}">Add game</a>{% endif %}
+    {% if perms.live_game_blog.add_team %}<a href="{% url 'add_team' %}">Add Team</a>{% endif %}
+    {% if perms.live_game_blog.add_stadium %}<a href="{% url 'stadiums' %}">Stadiums</a>{% endif %}
+    {% if perms.live_game_blog.change_team %}<a href="{% url 'edit_team_abbreviations' %}">Team Abbreviations</a>{% endif %}
+</nav>
+{% endif %}

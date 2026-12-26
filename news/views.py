@@ -7,6 +7,7 @@ from django.http import Http404, HttpResponsePermanentRedirect
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from urllib.parse import quote, unquote
+from calendar import month_name
 
 from news.models import Article
 from news.models_wagtail import ArticlePage
@@ -155,20 +156,49 @@ def get_published_articles(podcast_only=False):
 
 def article_index(request):
     save_traffic_data(request, page="News Index")
-    page_obj = Paginator(get_published_articles(), 20).get_page(
-        request.GET.get("page")
-    )
+    return render_article_index(request, podcast_only=False)
+
+
+def render_article_index(request, podcast_only):
+    articles = get_published_articles(podcast_only=podcast_only)
+    years = sorted({article.published_at.year for article in articles}, reverse=True)
+    year = request.GET.get("year", "")
+    month = request.GET.get("month", "")
+    if year.isdigit():
+        articles = [article for article in articles if article.published_at.year == int(year)]
+    else:
+        year = ""
+    if month.isdigit() and 1 <= int(month) <= 12:
+        articles = [article for article in articles if article.published_at.month == int(month)]
+    else:
+        month = ""
+    page_obj = Paginator(articles, 20).get_page(request.GET.get("page"))
     site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
+    page_title = "Talking Hoosier Baseball" if podcast_only else "IUBase News"
+    canonical_path = "/news/podcasts/" if podcast_only else "/news/"
     return render(
         request,
         "news/article_index.html",
         {
             "articles": page_obj.object_list,
             "page_obj": page_obj,
-            "page_title": "IUBase News",
-            "canonical_url": f"{site_url}/news/",
+            "page_title": page_title,
+            "canonical_url": f"{site_url}{canonical_path}",
+            "years": years,
+            "months": [(month, month_name[month]) for month in range(1, 13)],
+            "selected_year": year,
+            "selected_month": month,
+            "filter_query": (f"year={year}" if year else "") + (f"&month={month}" if month else ""),
             "meta_description": (
-                "Latest Indiana Hoosiers baseball news and coverage from IUBase."
+                "Podcast episodes and postgame media from IUBase."
+                if podcast_only
+                else "Latest Indiana Hoosiers baseball news and coverage from IUBase."
+            ),
+            "social_image_url": (
+                "https://adrastea.tor1.cdn.digitaloceanspaces.com/"
+                "wp-content/uploads/2025/02/walk-off-square-zoom-1500.jpg"
+                if podcast_only
+                else None
             ),
         },
     )
@@ -176,25 +206,8 @@ def article_index(request):
 
 def podcast_index(request):
     save_traffic_data(request, page="Podcast Index")
-    page_obj = Paginator(
-        get_published_articles(podcast_only=True), 20
-    ).get_page(request.GET.get("page"))
-    site_url = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
-    return render(
-        request,
-        "news/article_index.html",
-        {
-            "articles": page_obj.object_list,
-            "page_obj": page_obj,
-            "page_title": "Talking Hoosier Baseball",
-            "canonical_url": f"{site_url}/news/podcasts/",
-            "meta_description": "Podcast episodes and postgame media from IUBase.",
-            "social_image_url": (
-                "https://adrastea.tor1.cdn.digitaloceanspaces.com/"
-                "wp-content/uploads/2025/02/walk-off-square-zoom-1500.jpg"
-            ),
-        },
-    )
+    response = render_article_index(request, podcast_only=True)
+    return response
 
 
 def sitemap(request):

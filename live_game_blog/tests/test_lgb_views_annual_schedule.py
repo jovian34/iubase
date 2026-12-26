@@ -26,6 +26,18 @@ def test_schedule_renders_selected_season_games_only(client, games_annual, stadi
 
 
 @pytest.mark.django_db
+def test_schedule_places_admin_controls_in_top_navigation(
+    admin_client, games_annual, stadiums, stadium_configs, teams
+):
+    response = admin_client.get(urls.reverse("schedule"))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    assert 'aria-label="Game administration"' in content
+    assert "Add game" in content
+
+
+@pytest.mark.django_db
 def test_schedule_renders_selected_season_games_in_date_order(client, games_annual, stadiums, stadium_configs, teams):
     if datetime.date.today().month > 8:
         spring_year = datetime.date.today().year + 1

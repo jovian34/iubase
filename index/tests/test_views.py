@@ -59,6 +59,17 @@ def test_index_hit_adds_traffic(client, agents):
 
 
 @pytest.mark.django_db
+def test_base_navigation_has_two_always_visible_bands(client, agents):
+    response = client.get(urls.reverse("index"))
+    content = response.content.decode()
+
+    assert content.count('aria-label="Primary navigation"') == 1
+    assert content.count('aria-label="Section navigation"') == 1
+    assert 'class="primary-navigation"' in content
+    assert 'class="section-navigation"' in content
+
+
+@pytest.mark.django_db
 def test_index_hit_adds_traffic_for_authenticated_non_editor(
     client, agents, logged_user_schwarbs
 ):

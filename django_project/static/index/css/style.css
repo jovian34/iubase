@@ -483,6 +483,25 @@ button {
     border: 1px solid var(--red);
 }
 
+.admin-terminal-button {
+	background: #080d08;
+	border: 1px solid #39ff14;
+	border-radius: 0.25rem;
+	color: #39ff14;
+	cursor: pointer;
+	font-family: "VT323", "Courier New", monospace;
+	font-size: 1.25rem;
+	line-height: 1;
+	padding: 0.4rem 0.65rem;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
+.admin-terminal-button:hover,
+.admin-terminal-button:focus-visible {
+	background: rgba(57, 255, 20, 0.14);
+	text-decoration: underline;
+}
+
 a.edit-button {
     color: var(--red);
     display: inline-block;
@@ -1369,6 +1388,33 @@ h3 {
 	width: clamp(3.5rem, 7vw, 5rem);
 }
 
+.lgb-game-overview {
+	background: var(--cream);
+	margin: 0 auto 1rem;
+	padding: 1rem;
+}
+
+.lgb-game-overview-layout {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.lgb-game-content-main,
+.lgb-weather-sidebar {
+	min-width: 0;
+}
+
+.lgb-weather-sidebar {
+	width: auto;
+}
+
+@media only screen and (min-width: 800px) {
+	.lgb-game-overview-layout {
+		grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+	}
+}
+
 /*--------NAVIGATION------------*/
 
 .nav-buttons {
@@ -1470,6 +1516,18 @@ h3 {
 	padding: 0.35rem 0.75rem;
 }
 
+.lgb-entry-admin-bar {
+	margin: 0.75rem 0 1rem;
+}
+
+.lgb-entry-admin-actions {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem 0.75rem;
+	justify-content: center;
+}
+
 .site-admin-navigation > span {
 	color: #39ff14;
 	font-size: 1rem;
@@ -1498,12 +1556,40 @@ h3 {
 	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
 }
 
+.site-admin-navigation .navigation-action-control {
+	background: transparent;
+	border: 0;
+	color: #39ff14;
+	cursor: pointer;
+	font-family: "VT323", "Courier New", monospace;
+	font-size: 1.25rem;
+	line-height: 1;
+	padding: 0.4rem 0.65rem;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
 .site-admin-navigation a:hover,
 .site-admin-navigation a:focus-visible,
 .site-admin-navigation .navigation-delete-control:hover,
 .site-admin-navigation .navigation-delete-control:focus-visible {
 	background: rgba(57, 255, 20, 0.14);
 	text-decoration: underline;
+}
+
+.site-admin-navigation .navigation-action-control:hover,
+.site-admin-navigation .navigation-action-control:focus-visible {
+	background: rgba(57, 255, 20, 0.14);
+	text-decoration: underline;
+}
+
+.site-admin-editor-panel:empty {
+	display: none;
+}
+
+.site-admin-editor-panel:not(:empty) {
+	background: var(--cream);
+	border: 1px solid var(--grey-dark);
+	padding: 0.75rem;
 }
 
 /* unvisited link */

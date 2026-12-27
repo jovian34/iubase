@@ -1,0 +1,75 @@
+{% if perms.live_game_blog.change_game %}
+    {% if game.stadium_config.home_dugout %}
+        {% if game.stadium_config.home_dugout != "first" and game.stadium_config.home_dugout != "third" %}
+            <script>alert("Invalid dugout data for {{ game.stadium_config.stadium_name }}");</script>
+        {% endif %}
+    {% endif %}
+    {% if game.stadium_config.surface_inf %}
+        {% if game.stadium_config.surface_inf != "natural" and game.stadium_config.surface_inf != "artificial" %}
+            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
+        {% endif %}
+    {% endif %}
+    {% if game.stadium_config.surface_out %}
+        {% if game.stadium_config.surface_out != "natural" and game.stadium_config.surface_out != "artificial" %}
+            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
+        {% endif %}
+    {% endif %}
+    {% if game.stadium_config.surface_mound %}
+        {% if game.stadium_config.surface_mound != "natural" and game.stadium_config.surface_mound != "artificial" %}
+            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
+        {% endif %}
+    {% endif %}
+{% endif %}
+
+{% if game.first_pitch_temp or perms.live_game_blog.change_game %}
+<aside class="lgb-weather-sidebar site-sidebar-column">
+    {% if game.first_pitch_temp %}
+    <div class="sidebar clear-both">
+        <img src="{{ game.stadium_config.photo }}" alt="{{ game.stadium_config.stadium_name }}" class="img-weath-stad">
+        <h3><em>{{ game.stadium_config.stadium_name }} in {{ game.stadium_config.stadium.city }}, {{ game.stadium_config.stadium.state }}</em></h3>
+        <p>Weather{% if last_score.game_status == "pre-game" %} forecast{% endif %}:</p>
+        <p>
+            {% if game.first_pitch_feels_like %}
+                {{ game.first_pitch_temp|floatformat:0 }}&deg;F
+                (feels like {{ game.first_pitch_feels_like|floatformat:0 }}&deg;F).
+                {{ game.first_pitch_weather_describe }}.
+            {% else %}
+                Expecting {{ game.first_pitch_weather_describe }} at {{ game.first_pitch_temp|floatformat:0 }}&deg;F.
+            {% endif %}
+        </p>
+        <p>Wind of {{ game.first_pitch_wind_speed|floatformat:0 }} mph {{ wind_dir }}.</p>
+        {% if game.first_pitch_feels_like and game.first_pitch_feels_like < 27 %}
+            <h3 class="too-cold">Forecasted feels like of {{ game.first_pitch_feels_like|floatformat:0 }}&deg;F is too cold to play per league rules</h3>
+        {% endif %}
+        <p><a href="https://www.google.com/maps/dir/?api=1&amp;destination={{ game.stadium_config.stadium.lat }},{{ game.stadium_config.stadium.long }}&amp;travelmode=driving" target="_blank">Driving Directions</a></p>
+        <p>
+            {% if game.stadium_config.surface_inf == game.stadium_config.surface_out and game.stadium_config.surface_inf == game.stadium_config.surface_mound %}
+                The playing surface is all {{ game.stadium_config.surface_inf }}.
+            {% elif game.stadium_config.surface_inf == game.stadium_config.surface_out %}
+                The playing surface is primarily {{ game.stadium_config.surface_inf }} with a {{ game.stadium_config.surface_mound }} pitching mound.
+            {% elif game.stadium_config.surface_inf == game.stadium_config.surface_mound %}
+                The playing surface is primarily {{ game.stadium_config.surface_inf }} with {% if game.stadium_config.surface_out == "artificial" %}an{% else %}a{% endif %} {{ game.stadium_config.surface_out }} outfield.
+            {% elif game.stadium_config.surface_out == game.stadium_config.surface_mound %}
+                The playing surface is primarily {{ game.stadium_config.surface_out }} with {% if game.stadium_config.surface_inf == "artificial" %}an{% else %}a{% endif %} {{ game.stadium_config.surface_inf }} infield.
+            {% endif %}
+            {% if game.stadium_config.center and game.stadium_config.left and game.stadium_config.right %}
+                {% if game.stadium_config.left == game.stadium_config.right %}
+                    Outfield distances at {{ game.stadium_config.stadium_name }} are {{ game.stadium_config.center }} feet to center and {{ game.stadium_config.left }} feet down the foul lines.
+                {% else %}
+                    Outfield distances at {{ game.stadium_config.stadium_name }} are {{ game.stadium_config.center }} feet to center, {{ game.stadium_config.left }} feet down the left field line, and {{ game.stadium_config.right }} feet to right.
+                {% endif %}
+            {% endif %}
+            {% if game.stadium_config.home_dugout and game.home_team.team_name == "Indiana" or game.stadium_config.home_dugout and game.away_team.team_name == "Indiana" %}
+                {% if game.neutral_site %}
+                    We expect Indiana's dugout to be on the {% if game.home_team.team_name == "Indiana" %}{{ game.stadium_config.home_dugout }}{% elif game.stadium_config.home_dugout == "first" %}third{% else %}first{% endif %} base side.
+                {% elif game.home_team.team_name == "Indiana" %}
+                    Indiana's dugout will be on the {{ game.stadium_config.home_dugout }} base side.
+                {% else %}
+                    Indiana's dugout will be on the {% if game.stadium_config.home_dugout == "first" %}third{% else %}first{% endif %} base side.
+                {% endif %}
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</aside>
+{% endif %}

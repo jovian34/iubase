@@ -33,190 +33,59 @@
 {% endblock %}
 
 {% block header %}
-    <div class="column-12 clear-both">
-        <h1>  
+    <h1>
         {% if game.away_rank %}no. {{ game.away_rank }}{% endif %}
         {{ game.away_team }} {% if game.away_seed %}({{ game.away_seed }}-seed){% endif %}
         {% if game.away_nat_seed %}(#{{ game.away_nat_seed }} National Seed){% endif %}
-        
-        
         {% if game.neutral_site %}vs.{% else %}at{% endif %}
         {% if game.home_rank %}no. {{ game.home_rank }}{% endif %}
         {{ game.home_team }} {% if game.home_seed %}({{ game.home_seed }}-seed){% endif %}
         {% if game.home_nat_seed %}(#{{ game.home_nat_seed }} National Seed){% endif %}
-        </h1>
-        
-        {% if game.event %}<h2><em>{{ game.event }}</h2></em>{% endif %}
-
-        <p>{{ game.first_pitch | date:"D" }}, {{ game.first_pitch }} first pitch
-        {% if not game_over %} |
-            {% if game.video and game.video_url %}video: <a href="{{ game.video_url }}">{{ game.video }}</a> |{% endif %}
-            {% if game.audio_primary %}<a href="{{ game.audio_primary }}">audio</a> |{% endif %}
-            {% if game.audio_student %}<a href="{{ game.audio_student }}">student audio</a> |{% endif %}
-            {% if game.live_stats %}<a href="{{ game.live_stats}}">live stats</a>{% endif %}
-        {% endif %}
-        </p>
-        <div class="lgb-team-card standings-group team-box">
-        <div class="lgb-team-card-heading">
-        <img class="team-logo" src="{{ game.away_team.logo }}" alt="{{ game.away_team }} logo">
-        <p>{{ game.away_team }} {{ game.away_team.mascot }}
-        {% if game.away_record %}
-            ({{ game.away_record }})
-        {% endif %}: 
-            <a href="{{ game.away_team.stats}}">stats</a> | 
-            <a href="{{ game.away_team.roster}}">roster</a> |
-            <img class="conf-logo-lgb" src="{{ away_conference.conference.logo_url}}" alt={{ away_conference.conference.long_name }}>
-            {% if game.away_conf_record %}({{ game.away_conf_record }}){% endif %}
-        </div>
-        <p>
-        </div>
-        <div class="lgb-team-card standings-group team-box">
-        <div class="lgb-team-card-heading">
-        <img class="team-logo" src="{{ game.home_team.logo }}" alt="{{ game.home_team }} logo">
-        <p>{{ game.home_team }} {{ game.home_team.mascot }}
-        {% if game.home_record %}
-            ({{ game.home_record }})
-        {% endif %}:  
-            <a href="{{ game.home_team.stats}}">stats</a> | 
-            <a href="{{ game.home_team.roster}}">roster</a> |
-            <img class="conf-logo-lgb" src="{{ home_conference.conference.logo_url}}" alt={{ home_conference.conference.long_name }}>
-            {% if game.home_conf_record %}({{ game.home_conf_record }}){% endif %}
-        </p>
-        </div>
-        </div>
-    </div>
-
-    <div class="column-12 clear-both">
-        {% if game.featured_image %}
-            <img src="{{ game.featured_image }}" class="lgb-featured-image">
-        {% endif %}
-    </div>
-
-    {% if perms.live_game_blog.change_game %}
-        <div class="column-12 clear-both" id="edit-game-info">
-            <div class="column-3"></div>
-            <div class="column-6">
-                <button class="edit-button"
-                        hx-get="{% url "edit_game_info" game.pk %}"
-                        hx-target="#edit-game-info">
-                        Edit Game Info
-                </button>
-                {% if can_view_traffic %}
-                    <span class="game-traffic-counts">
-                        Month: {{ month_hits }} hits | Day: {{ day_hits }} hits
-                    </span>
-                {% endif %}
-            </div>
-        </div>
-    {% endif %}
-
-            
-            
-
+    </h1>
 {% endblock %}
 
-{% block sidebar %}
-<aside class="column-3 site-sidebar-column">
-{% if perms.live_game_blog.change_game %}
-    {% if game.stadium_config.home_dugout %}
-        {% if game.stadium_config.home_dugout != "first" and game.stadium_config.home_dugout != "third" %}
-            <script>alert("Invalid dugout data for {{ game.stadium_config.stadium_name }}");</script>
-        {% endif %}
+{% block page_admin_navigation %}
+    {% if perms.live_game_blog.change_game %}
+        <nav class="site-admin-navigation" aria-label="Game administration">
+            <span>GAME TOOLS</span>
+            {% if can_view_traffic %}
+                <span class="game-traffic-counts">Month: {{ month_hits }} hits | Day: {{ day_hits }} hits</span>
+            {% endif %}
+            <button class="navigation-action-control"
+                    hx-get="{% url 'edit_game_info' game.pk %}"
+                    hx-target="#game-info-editor"
+                    type="button">Edit Game Info</button>
+        </nav>
+        <div id="game-info-editor" class="site-admin-editor-panel"></div>
     {% endif %}
-    {% if game.stadium_config.surface_inf %}
-        {% if game.stadium_config.surface_inf != "natural" and game.stadium_config.surface_inf != "artificial" %}
-            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
-        {% endif %}
-    {% endif %}
-    {% if game.stadium_config.surface_out %}
-        {% if game.stadium_config.surface_out != "natural" and game.stadium_config.surface_out != "artificial" %}
-            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
-        {% endif %}
-    {% endif %}
-    {% if game.stadium_config.surface_mound %}
-        {% if game.stadium_config.surface_mound != "natural" and game.stadium_config.surface_mound != "artificial" %}
-            <script>alert("Invalid playing surface data for {{ game.stadium_config.stadium_name }}");</script>
-        {% endif %}
-    {% endif %}
-{% endif %}
-{% if game.first_pitch_temp %}
-<br>
-<div class="sidebar clear-both">
-    <img src="{{ game.stadium_config.photo }}" alt="{{ game.stadium_config.stadium_name }}" class="img-weath-stad">
-    <h3><em>{{ game.stadium_config.stadium_name }} in {{ game.stadium_config.stadium.city }}, {{ game.stadium_config.stadium.state }}</em></h3>
-    <p>Weather{% if last_score.game_status == "pre-game" %} forecast{% endif %}:</p>
-        <p>{% if game.first_pitch_feels_like %}
-            {{ game.first_pitch_temp|floatformat:0 }}&deg;F
-                (feels like {{ game.first_pitch_feels_like|floatformat:0 }}&deg;F).
-                {{ game.first_pitch_weather_describe }}.
-        {% else %}
-                Expecting {{ game.first_pitch_weather_describe }} at
-                    {{ game.first_pitch_temp|floatformat:0 }}&deg;F.
-        {% endif %}</p>
-        
-        <p>Wind of {{ game.first_pitch_wind_speed|floatformat:0 }} mph {{ wind_dir }}.</p>
-    <p>
-    {% if game.first_pitch_feels_like and game.first_pitch_feels_like < 27 %}
-        <h3 class="too-cold">Forecasted feels like of {{ game.first_pitch_feels_like|floatformat:0 }}&deg;F is too cold to play per league rules</h3>
-    {% endif %}
-    <p><a href="https://www.google.com/maps/dir/?api=1&destination=
-                            {{ game.stadium_config.stadium.lat }},
-                            {{ game.stadium_config.stadium.long }}&travelmode=driving"
-                            target="_blank"
-                        >Driving Directions</a></p>
-    <p>
-    {% if game.stadium_config.surface_inf == game.stadium_config.surface_out and game.stadium_config.surface_inf == game.stadium_config.surface_mound %}
-        The playing surface is all {{ game.stadium_config.surface_inf }}.
-    {% elif game.stadium_config.surface_inf == game.stadium_config.surface_out %}
-        The playing surface is primarily {{ game.stadium_config.surface_inf }} with a {{ game.stadium_config.surface_mound }} pitching mound.
-    {% elif game.stadium_config.surface_inf == game.stadium_config.surface_mound %}
-        The playing surface is primarily {{ game.stadium_config.surface_inf }} with {% if game.stadium_config.surface_out == "artificial" %}an{% else %}a{% endif %} {{ game.stadium_config.surface_out }} outfield.
-    {% elif game.stadium_config.surface_out == game.stadium_config.surface_mound %}
-        The playing surface is primarily {{ game.stadium_config.surface_out }} with {% if game.stadium_config.surface_inf == "artificial" %}an{% else %}a{% endif %} {{ game.stadium_config.surface_inf }} infield.
-    {% endif %}
-    {% if game.stadium_config.center and game.stadium_config.left and game.stadium_config.right %}
-        {% if game.stadium_config.left == game.stadium_config.right %}
-            Outfield distances at {{ game.stadium_config.stadium_name }} are {{ game.stadium_config.center }} feet to center and {{ game.stadium_config.left }} feet down the foul lines.
-        {% else %}
-            Outfield distances at {{ game.stadium_config.stadium_name }} are {{ game.stadium_config.center }} feet to center, {{ game.stadium_config.left }} feet down the left field line, and {{ game.stadium_config.right }} feet to right.
-        {% endif %}
-    {% endif %}
-    {% if game.stadium_config.home_dugout and game.home_team.team_name == "Indiana" or game.stadium_config.home_dugout and game.away_team.team_name == "Indiana" %}
-        {% if game.neutral_site %}
-            We expect Indiana's dugout to be on the {% if game.home_team.team_name == "Indiana" %}{{ game.stadium_config.home_dugout }}{% elif game.stadium_config.home_dugout == "first" %}third{% else %}first{% endif %} base side.
-        {% elif game.home_team.team_name == "Indiana" %}
-            Indiana's dugout will be on the {{ game.stadium_config.home_dugout }} base side.
-        {% else %}
-            Indiana's dugout will be on the {% if game.stadium_config.home_dugout == "first" %}third{% else %}first{% endif %} base side.
-        {% endif %}
-    {% endif %}
-    </p>
-</div>
-{% endif %}
+{% endblock page_admin_navigation %}
 
- </aside>
-{% endblock sidebar %}
+{% block sidebar %}{% endblock sidebar %}
 
 {% block content %}
+
+<div class="lgb-game-overview-layout">
+{% include "live_game_blog/includes/game_overview.html" %}
+{% include "live_game_blog/includes/weather_sidebar.html" %}
+</div>
+
+<main class="lgb-game-content-main">
 
 {% block edit_buttons %}
 
 {% if perms.live_game_blog.add_blogentry %}
-    <div class="column-12 clear-both" id="add_blog_entry">
-        <div class="column-3"></div>
-        <div class="column-6">
-            <button class="add-button"
+    <div class="site-admin-navigation lgb-entry-admin-bar" role="group" aria-label="Blog administration">
+        <span>BLOG TOOLS</span>
+        <div class="lgb-entry-admin-actions">
+            <button class="navigation-action-control" type="button"
                     hx-get="{% url "add_blog_entry_only" game.pk %}"
-                    hx-target="#add_blog_entry">
-                    Add Blog Entry Only
-            </button>
-            <button class="add-button"
+                    hx-target="#blog-entry-editor">Add Blog Entry Only</button>
+            <button class="navigation-action-control" type="button"
                     hx-get="{% url "add_blog_plus_scoreboard" game.pk %}"
-                    hx-target="#add_blog_entry">
-                    Add Blog Entry plus Scoreboard
-            </button>
+                    hx-target="#blog-entry-editor">Add Blog Entry plus Scoreboard</button>
         </div>
     </div>
+    <div id="blog-entry-editor" class="site-admin-editor-panel"></div>
 {% endif %}
 
 {% endblock %}
@@ -288,7 +157,7 @@
 
                 {% if perms.live_game_blog.edit_blogentry %}
 
-                <button class="edit-button"
+                <button class="edit-button admin-terminal-button"
                         hx-get="{% url "edit_blog_entry" entry.pk %}"
                 hx-target="#entry-{{ entry.pk }}">Edit Entry</button>
 
@@ -314,5 +183,6 @@
     
 </div>
 
+</main>
 
 {% endblock %}

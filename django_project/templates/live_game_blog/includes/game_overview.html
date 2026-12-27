@@ -1,0 +1,45 @@
+<section class="lgb-game-overview" aria-label="Game details">
+    {% if game.event %}<h2><em>{{ game.event }}</em></h2>{% endif %}
+
+    <p>{{ game.first_pitch|date:"D" }}, {{ game.first_pitch }} first pitch
+    {% if not game_over %} |
+        {% if game.video and game.video_url %}video: <a href="{{ game.video_url }}">{{ game.video }}</a> |{% endif %}
+        {% if game.audio_primary %}<a href="{{ game.audio_primary }}">audio</a> |{% endif %}
+        {% if game.audio_student %}<a href="{{ game.audio_student }}">student audio</a> |{% endif %}
+        {% if game.live_stats %}<a href="{{ game.live_stats }}">live stats</a>{% endif %}
+    {% endif %}
+    </p>
+
+    <div class="lgb-team-card standings-group team-box">
+        <div class="lgb-team-card-heading">
+            <img class="team-logo" src="{{ game.away_team.logo }}" alt="{{ game.away_team }} logo">
+            <p>{{ game.away_team }} {{ game.away_team.mascot }}
+            {% if game.away_record %}({{ game.away_record }}){% endif %}:
+                <a href="{{ game.away_team.stats }}">stats</a> |
+                <a href="{{ game.away_team.roster }}">roster</a> |
+                <img class="conf-logo-lgb" src="{{ away_conference.conference.logo_url }}" alt="{{ away_conference.conference.long_name }}">
+                {% if game.away_conf_record %}({{ game.away_conf_record }}){% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="lgb-team-card standings-group team-box">
+        <div class="lgb-team-card-heading">
+            <img class="team-logo" src="{{ game.home_team.logo }}" alt="{{ game.home_team }} logo">
+            <p>{{ game.home_team }} {{ game.home_team.mascot }}
+            {% if game.home_record %}({{ game.home_record }}){% endif %}:
+                <a href="{{ game.home_team.stats }}">stats</a> |
+                <a href="{{ game.home_team.roster }}">roster</a> |
+                <img class="conf-logo-lgb" src="{{ home_conference.conference.logo_url }}" alt="{{ home_conference.conference.long_name }}">
+                {% if game.home_conf_record %}({{ game.home_conf_record }}){% endif %}
+            </p>
+        </div>
+    </div>
+
+    {% if game.featured_image %}
+        <div class="column-12 clear-both">
+            <img src="{{ game.featured_image }}" class="lgb-featured-image" alt="">
+        </div>
+    {% endif %}
+
+</section>

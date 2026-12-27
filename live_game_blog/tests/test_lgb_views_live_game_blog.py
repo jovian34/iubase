@@ -51,6 +51,49 @@ def test_live_single_game_blog_page_renders(
 
 
 @pytest.mark.django_db
+def test_live_game_blog_shared_header_contains_only_the_matchup_title(
+    client, games, scoreboards, entries, conf_teams, conferences
+):
+    response = client.get(reverse("live_game_blog", args=[games.iu_uk_mon.pk]))
+    content = response.content.decode()
+    branding_title = content.split('<div class="site-branding-title">', 1)[1].split(
+        "</div>", 1
+    )[0]
+
+    assert response.status_code == 200
+    assert "Indiana" in branding_title
+    assert "first pitch" not in branding_title
+    assert "lgb-team-card" not in branding_title
+    assert "lgb-featured-image" not in branding_title
+
+
+@pytest.mark.django_db
+def test_live_game_blog_places_weather_sidebar_beside_overview_above_blog_content(
+    client, games, scoreboards, entries, conf_teams, conferences, stadium_configs
+):
+    game = games.iu_uk_mon
+    game.stadium_config = stadium_configs.bart
+    game.first_pitch_temp = 62
+    game.first_pitch_wind_speed = 4
+    game.first_pitch_wind_angle = 180
+    game.first_pitch_weather_describe = "clear"
+    game.save()
+
+    response = client.get(reverse("live_game_blog", args=[game.pk]))
+    content = response.content.decode()
+
+    assert response.status_code == 200
+    overview_layout = content.split('class="lgb-game-overview-layout"', 1)[1].split(
+        'class="lgb-game-content-main"', 1
+    )[0]
+    assert 'class="lgb-game-overview"' in overview_layout
+    assert 'class="lgb-weather-sidebar site-sidebar-column"' in overview_layout
+    assert content.index('class="lgb-game-overview-layout"') < content.index(
+        'class="lgb-game-content-main"'
+    )
+
+
+@pytest.mark.django_db
 def test_live_game_blog_includes_canonical_and_social_preview_metadata(
     client, games, scoreboards, entries, conf_teams, conferences
 ):
@@ -385,10 +428,18 @@ def test_lgb_shows_month_and_day_hits_to_game_editors(
 
     response = admin_client.get(reverse("live_game_blog", args=[game.pk]))
     content = response.content.decode()
+    game_admin_bar = content.split(
+        '<nav class="site-admin-navigation" aria-label="Game administration">', 1
+    )[1].split("</nav>", 1)[0]
 
     assert "Edit Game Info" in content
     assert "Month: 2 hits" in content
     assert "Day: 2 hits" in content
+    assert "Edit Game Info" in game_admin_bar
+    assert "Month: 2 hits" in game_admin_bar
+    assert "Day: 2 hits" in game_admin_bar
+    assert "Current Month&#x27;s Traffic" not in content
+    assert "Delete Last Month&#x27;s Traffic" not in content
 
 
 @pytest.mark.django_db

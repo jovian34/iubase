@@ -507,12 +507,14 @@ a.edit-button {
 }
 
 .home-header-subtitle {
-	color: var(--crimson);
+	background: var(--cream);
+	border-radius: 0.35rem;
+	color: var(--black);
 	font-family: var(--font-text);
-	font-size: 1.05rem;
+	font-size: 0.95rem;
 	font-weight: 600;
 	margin: 0.4rem 0 1rem;
-	text-transform: uppercase;
+	padding: 0.3rem 0.6rem;
 }
 
 .home-standings-bar {
@@ -1327,7 +1329,9 @@ h3 {
 }
 
 .site-branding-home {
+	background: transparent;
 	flex-direction: column;
+	gap: 0.25rem;
 	max-width: 42rem;
 	text-align: center;
 }
@@ -1355,8 +1359,9 @@ h3 {
 }
 
 .site-branding-home .site-branding-logo {
-	margin: 0 auto 0.5rem;
-	width: clamp(9rem, 24vw, 12rem);
+	border-width: 2pt;
+	margin: 0 auto;
+	width: clamp(13rem, 36vw, 22rem);
 }
 
 .site-branding-page .site-branding-logo {
@@ -1541,6 +1546,7 @@ figure.col3full, figure.col4full, figure.col6full{
 }
 
 figcaption	{
+	font-family: var(--font-text);
 	text-align: center;
 	font-size: .8em;
 	padding: .3em 0;

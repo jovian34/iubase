@@ -32,7 +32,7 @@ def test_games_index_shows_six_upcoming_games_in_cards(client, teams, games, sco
     assert len(response.context["games"]) == 6
     assert "lgb-game-card" in response.content.decode()
     assert 'class="lgb-games-index-main"' in response.content.decode()
-    assert response.content.decode().count('class="column-3"') == 1
+    assert response.content.decode().count('class="column-3"') == 0
     assert 'id="player-photo"' not in response.content.decode()
     assert 'class="lgb-game-stadium-image"' in response.content.decode()
     assert 'class="lgb-game-card lgb-game-card-indiana-home"' in response.content.decode()

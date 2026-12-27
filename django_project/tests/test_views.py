@@ -25,8 +25,9 @@ def test_homepage_renders_at_the_site_root(client):
     response = client.get("")
     assert response.status_code == 200
     content = response.content.decode()
-    assert "IUBase - Hoosier Baseball Coverage" in content
-    assert "Independent group following the Indiana University Baseball Program" in content
+    assert "IUBase - Hoosier Baseball Coverage" not in content
+    assert "Independent coverage of the Indiana University Baseball Program" in content
+    assert 'alt="iubase.com logo"' in content
     assert "Follow the Hoosiers all season long." not in content
     assert "Explore IUBase" not in content
     assert "Latest News" in content

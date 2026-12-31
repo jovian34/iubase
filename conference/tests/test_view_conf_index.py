@@ -1,7 +1,8 @@
 import pytest
+from urllib.parse import parse_qs, urlsplit
 
 from django import shortcuts, urls
-from accounts.tests.fixtures import logged_user_schwarbs
+from accounts.tests.fixtures import logged_user_schwarbs, user_not_logged_in
 from conference import models as conf_models
 from conference.logic import year
 
@@ -18,13 +19,36 @@ def test_conf_index_renders(client):
 
 
 @pytest.mark.django_db
-def test_conf_index_pickem_link_sends_anonymous_user_to_login_then_register(client):
+def test_conf_index_pickem_link_sends_anonymous_user_to_login_then_my_pickem(client):
     response = client.get(urls.reverse("conf_index"))
 
     assert (
-        f'/accounts/google/login/?next=%2Fconference%2Fpickem_register%2F{year.get_spring_year()}%2F'
+        f'/accounts/google/login/?next=%2Fconference%2Fmy_pickem%2F{year.get_spring_year()}%2F'
         in response.content.decode()
     )
+
+
+@pytest.mark.django_db
+def test_registered_user_reaches_my_pickem_after_anonymous_login_link(
+    client, user_not_logged_in
+):
+    spring_year = year.get_spring_year()
+    conf_models.PickemRegisterAnnual.objects.create(
+        user=user_not_logged_in,
+        spring_year=spring_year,
+        display_name="Returning Fan",
+    )
+
+    response = client.get(urls.reverse("conf_index"))
+    login_url = response.context["pickem_url"]
+    assert urlsplit(login_url).path == "/accounts/google/login/"
+    return_url = parse_qs(urlsplit(login_url).query)["next"][0]
+    assert return_url == urls.reverse("my_pickem", args=[spring_year])
+
+    client.force_login(user_not_logged_in)
+    response = client.get(return_url)
+    assert response.status_code == 200
+    assert "conference/my_pickem.html" in [template.name for template in response.templates]
 
 
 @pytest.mark.django_db

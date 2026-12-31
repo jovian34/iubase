@@ -11,7 +11,8 @@ def view(request):
     spring_year = year.get_spring_year()
     register_url = urls.reverse("pickem_register", args=[spring_year])
     if not request.user.is_authenticated:
-        pickem_url = f"/accounts/google/login/?{urlencode({'next': register_url})}"
+        my_pickem_url = urls.reverse("my_pickem", args=[spring_year])
+        pickem_url = f"/accounts/google/login/?{urlencode({'next': my_pickem_url})}"
     elif conf_models.PickemRegisterAnnual.objects.filter(
         user=request.user,
         spring_year=spring_year,

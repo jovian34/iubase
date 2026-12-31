@@ -9,8 +9,9 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
+        <section class="pt-card-grid" aria-label="Summer assignments">
         {% for assign in assignments %}
-            <div class="column-12 clear-both">
+            <article class="pt-record-card">
                 <img class="large-headshot" src="{{ assign.player.headshot }}" alt="{{assign.player.first}} {{assign.player.last}}">
                 <h3><a href="{% url "single_player_page" assign.player.pk %}">{{ assign.player.first }} {{ assign.player.last }}</a></h3>
                 <p>{{ assign.summer_team.name }} {{assign.summer_team.mascot}} 
@@ -30,8 +31,9 @@
                         {% endif %}
                     {% endif %}
                 {% endfor %}
-            </div>
+            </article>
         {% endfor %}
+        </section>
     </div>
 </div>
 {% endblock %}

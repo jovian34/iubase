@@ -19,14 +19,19 @@ from live_game_blog.tests.fixtures.teams import teams
 
 @pytest.mark.django_db
 def test_user_can_submit_series_pick_day_before_series_starts(
-    client, logged_user_schwarbs, pick_reg_annual, teams
+    client, logged_user_schwarbs, pick_reg_annual, teams, monkeypatch
 ):
     client.force_login(logged_user_schwarbs)
     spring_year = year.get_this_year()
+    today = datetime.date(spring_year, 3, 1)
+    monkeypatch.setattr(
+        "conference.views.my_pickem.timezone.localdate",
+        lambda: today,
+    )
     series = conf_models.ConfSeries.objects.create(
         home_team=teams.indiana,
         away_team=teams.iowa,
-        start_date=datetime.date.today() + datetime.timedelta(days=1),
+        start_date=today + datetime.timedelta(days=1),
     )
 
     response = client.post(

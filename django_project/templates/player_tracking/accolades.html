@@ -9,7 +9,9 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
+        <section class="pt-card-grid" aria-label="Recent accolades">
         {% for accolade in accolades %}
+            <article class="pt-record-card">
             <h2><a href="{% url "single_player_page" accolade.player.pk %}">{{ accolade.player.first }} {{ accolade.player.last }}</a></h2>
             <ul>
                 <li><p>{{ accolade.award_date }}</p></li>
@@ -26,7 +28,9 @@
                 {% endif %}  
 
             </ul>
+            </article>
         {% endfor %}
+        </section>
     </div>
 </div>
 {% endblock %}

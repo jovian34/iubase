@@ -16,11 +16,13 @@
 
         <h3>Count of Players: {{ count }}</h3>
 
+        <section class="pt-player-grid" aria-label="Players exhausting eligibility">
         {% for player in players %}
-            <div class="column-12 clear-both">
+            <article class="pt-player-card">
                 <h2><a href="{% url "single_player_page" player.pk %}">{{player.first}} {{player.last}}</a></h2>
-            </div>
+            </article>
         {% endfor %}
+        </section>
     </div>
 </div>
 {% endblock %}

@@ -1,4 +1,5 @@
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from datetime import date
 
@@ -77,3 +78,27 @@ def test_portal_page_shows_outgoing_commit_school(
     response = client.get(reverse("portal", args=[str(this_year)]))
     assert response.status_code == 200
     assert "Committed to Duke" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_portal_cards_show_incoming_headshot_and_outgoing_school_logo(
+    client, players, teams, annual_rosters, transactions
+):
+    from player_tracking.models import Transaction
+
+    Transaction.objects.create(
+        player=players.devin_taylor,
+        trans_event="Verbal Commitment from College",
+        trans_date=date(this_year, 6, 14),
+    )
+
+    response = client.get(reverse("portal", args=[str(this_year)]))
+    page = BeautifulSoup(response.content, "html.parser")
+    cards = page.select("article.pt-record-card")
+    incoming_card = next(card for card in cards if "Devin Taylor" in card.get_text())
+    outgoing_card = next(card for card in cards if "Brooks Ey" in card.get_text())
+
+    incoming_image = incoming_card.select_one("img.pt-portal-side-image")
+    outgoing_image = outgoing_card.select_one("img.pt-portal-side-image")
+    assert incoming_image["src"] == players.devin_taylor.headshot
+    assert outgoing_image["src"] == teams.duke.logo

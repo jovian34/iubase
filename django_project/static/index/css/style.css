@@ -965,6 +965,132 @@ a.admin-terminal-button:focus-visible {
 	background: #b8b8b8;
 }
 
+.pt-player-grid,
+.pt-card-grid {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	margin: 1rem 0;
+}
+
+.pt-section-grid {
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.pt-section-grid > .pt-section-card {
+	float: none;
+	width: auto;
+}
+
+.pt-roster-layout {
+	box-sizing: border-box;
+	margin: 0 auto;
+	max-width: 74rem;
+	padding: 0.5rem 2%;
+	width: 100%;
+}
+
+.pt-section-grid > .season-team-column:first-child,
+.pt-section-grid > .season-team-column + .season-team-column {
+	float: none;
+	margin-right: 0;
+	width: auto;
+}
+
+.pt-player-card,
+.pt-record-card,
+.pt-section-card {
+	background: rgba(252, 251, 244, 0.96);
+	border: 1px solid var(--grey-dark);
+	border-left: 0.3rem solid var(--crimson);
+	border-radius: 0.4rem;
+	box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.1);
+	min-width: 0;
+	padding: 1rem;
+}
+
+.pt-player-card {
+	overflow: hidden;
+}
+
+.pt-player-card img,
+.pt-record-card img {
+	aspect-ratio: 1 / 1;
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.25rem;
+	display: block;
+	float: none;
+	margin: 0 0 0.75rem;
+	object-fit: cover;
+	width: min(100%, 9rem);
+}
+
+.pt-player-card h2,
+.pt-player-card h3,
+.pt-record-card h2,
+.pt-record-card h3 {
+	margin-top: 0;
+}
+
+.pt-section-card {
+	margin: 0 0 1rem;
+	overflow: hidden;
+}
+
+.pt-section-card.column-6 {
+	background: rgba(252, 251, 244, 0.96);
+}
+
+.pt-section-card-image {
+	display: block;
+	height: 5rem;
+	margin: -1rem -1rem 0.75rem;
+	object-fit: cover;
+	object-position: center;
+	width: calc(100% + 2rem);
+}
+
+.pt-player-card img.pt-card-image,
+.pt-card-image-placeholder {
+	display: block;
+	height: 5rem;
+	margin: -1rem -1rem 0.75rem;
+	object-fit: cover;
+	object-position: center;
+	width: calc(100% + 2rem);
+}
+
+.pt-card-image-placeholder {
+	background: var(--crimson);
+}
+
+.pt-player-card img.pt-roster-headshot {
+	float: right;
+	height: 4.5rem;
+	margin: 0 0 0.5rem 0.75rem;
+	object-fit: cover;
+	width: 4.5rem;
+}
+
+.pt-record-card img.pt-portal-side-image {
+	float: right;
+	height: 4.5rem;
+	margin: 0 0 0.5rem 0.75rem;
+	width: 4.5rem;
+}
+
+.pt-record-card img.pt-portal-player-headshot {
+	object-fit: cover;
+}
+
+.pt-record-card img.pt-portal-school-logo {
+	background: var(--white);
+	object-fit: contain;
+	padding: 0.25rem;
+}
+
 .lgb-games-index-main {
 	box-sizing: border-box;
 	margin: 0 auto;

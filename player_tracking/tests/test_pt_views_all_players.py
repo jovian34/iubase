@@ -1,4 +1,5 @@
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 
 from accounts.tests.fixtures import logged_user_schwarbs
@@ -10,7 +11,10 @@ from player_tracking.tests.fixtures.players import players
 def test_all_players_renders(client, players):
     response = client.get(reverse("players"))
     assert response.status_code == 200
-    assert "Devin Taylor" in response.content.decode()
+    page = BeautifulSoup(response.content, "html.parser")
+    player_cards = page.select("article.pt-player-card")
+
+    assert any("Devin Taylor" in card.get_text(" ", strip=True) for card in player_cards)
 
 
 @pytest.mark.django_db

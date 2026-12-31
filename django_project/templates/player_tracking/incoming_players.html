@@ -9,20 +9,21 @@
 
 
 {% block content %}
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
+<section class="pt-roster-layout">
 
         {% if user.is_authenticated %}
         <a href="{% url "add_player" %}"><button class="add-button admin-terminal-button">Add Player</button></a>
-        <a href="{% url "set_player_properties" %}"><button>Calculate last eliigible spring</button></a>
+        <a href="{% url "set_player_properties" %}"><button class="admin-terminal-button">Calculate last eliigible spring</button></a>
         {% endif %}
             
-        <h3>Commits from high school with confirmed National Letter of Intent signed</h3>
+        <header class="pt-section-card pt-roster-summary">
+            <h3>Commits from high school with confirmed National Letter of Intent signed</h3>
+        </header>
 
-        {% for player in players%}
+        <section class="pt-player-grid" aria-label="Signed high school commits">
+        {% for player in players %}
             {% if player.nli and player.hs %}
-                <div class="column-12 clear-both">
+                <article class="pt-player-card">
                     <h2><a href="{% url "single_player_page" player.pk %}">
                         {{player.first}} {{player.last}}   
                     </a></h2>
@@ -34,21 +35,22 @@
                     <p>Throws: {{ player.throws }}</p>
                     <p>Height: {{ player.height }}"</p>
                     <p>Weight: {{ player.weight }} lbs.</p> 
-                </div>             
+                </article>
             {% endif %}
         {% endfor %}
-    </div>
-</div>
+        </section>
+</section>
     
     
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
-            <h3>Verbal Commits from high school pending National Letter of Intent</h3>
+<section class="pt-roster-layout">
+            <header class="pt-section-card pt-roster-summary">
+                <h3>Verbal Commits from high school pending National Letter of Intent</h3>
+            </header>
 
-        {% for player in players%}
+        <section class="pt-player-grid" aria-label="Verbal high school commits">
+        {% for player in players %}
             {% if not player.nli and player.hs %}
-                <div class="column-12 clear-both">
+                <article class="pt-player-card">
                     <h2><a href="{% url "single_player_page" player.pk %}">
                         {{player.first}} {{player.last}} 
                     </a></h2>
@@ -60,21 +62,21 @@
                     <p>Throws: {{ player.throws }}</p>
                     <p>Height: {{ player.height }}"</p>
                     <p>Weight: {{ player.weight }} lbs.</p>
-                </div> 
+                </article>
             {% endif %}
         {% endfor %}
-    </div>
-</div>
+        </section>
+</section>
 
-    
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
-            <h3>Transfer Commits</h3>
+<section class="pt-roster-layout">
+            <header class="pt-section-card pt-roster-summary">
+                <h3>Transfer Commits</h3>
+            </header>
 
-        {% for player in players%}
+        <section class="pt-player-grid" aria-label="Transfer commits">
+        {% for player in players %}
             {% if not player.hs %}
-                <div class="column-12 clear-both">
+                <article class="pt-player-card">
                     <h2><a href="{% url "single_player_page" player.pk %}">
                         {{player.first}} {{player.last}} ({{ player.first_spring }}-{{ player.last_spring }})    
                     </a></h2>
@@ -85,9 +87,9 @@
                     <p>Throws: {{ player.throws }}</p>
                     <p>Height: {{ player.height }}"</p>
                     <p>Weight: {{ player.weight }} lbs.</p>  
-                </div>  
+                </article>
             {% endif %}
         {% endfor %}
-    </div>
-</div>
+        </section>
+</section>
 {% endblock %}

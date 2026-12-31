@@ -9,15 +9,17 @@
             to the MLB Draft Combine for the current draft year. 
         </p>
         </p>
+        <section class="pt-player-grid" aria-label="Excluded draft prospects">
         {% for player in players %}
             {% if player.group == "Prospect" %}
-            <div class="column-12 clear-both">
+            <article class="pt-player-card">
                     <img src="{{ player.headshot }}" class="thumbnail">
                     <h2><a href="{% url "single_player_page" player.pk %}">{{player.first}} {{player.last}}</a></h2>
                 <p>Bats {{ player.bats }}/Throws {{ player.throws }} | {{ player.position }}</p>
-            </div>
+            </article>
             {% endif %}
         {% endfor %}
+        </section>
     </div>
 </div>
 

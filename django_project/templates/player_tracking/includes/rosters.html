@@ -1,18 +1,24 @@
-<div class="column-12 clear-both">
-
-    <div class="column-3"></div>
-    <div class="column-6">
+<section class="pt-roster-layout">
+    <header class="pt-section-card pt-roster-summary">
         <h3>{{ page_title }}</h3>
         <h3>{{ outside_indiana_percentage }}% are from outside of Indiana</h3>
         <h3>Total Roster Length: {{ total }}</h3>
         {% if is_current_fall_year and perms.player_tracking.change_annualroster %}
             <a href="{% url 'create_spring_roster' fall_year %}"><button class="add-button admin-terminal-button">Create Spring {{ fall_year|add:"1" }} Roster</button></a>
         {% endif %}
-        
+    </header>
+
+    <section class="pt-player-grid" aria-label="Roster players">
         {% for player in players %}
-            <div class="column-12 clear-both">
-                <img class="headshot" src="{{player.player.headshot}}" 
-                alt="{{player.player.first}} {{player.player.last}}">
+            <article class="pt-player-card">
+                {% if player.player.action_shot %}
+                    <img class="pt-card-image" src="{{ player.player.action_shot }}" alt="{{ player.player.first }} {{ player.player.last }} in action">
+                {% else %}
+                    <div class="pt-card-image-placeholder" aria-hidden="true"></div>
+                {% endif %}
+                {% if player.player.headshot %}
+                    <img class="pt-roster-headshot" src="{{ player.player.headshot }}" alt="{{ player.player.first }} {{ player.player.last }}">
+                {% endif %}
                 <h3>{{ player.jersey }}.
                     <a href="{% url "single_player_page" player.player.pk %}">
                     {{player.player.first}} {{player.player.last}}</a>
@@ -38,12 +44,8 @@
                     {% endif %}
                 {% endfor %}
                 </ul>                
-            </div>
-            <div class="column-12 clear-both">
-                <hr>
-            </div>
+            </article>
         {% endfor %}
+        </section>
 
-    
-    </div>
-</div>
+</section>

@@ -10,26 +10,25 @@
     <div class="column-3"></div>
     <div class="column-6">
         
-        <ul>
+        <section class="pt-card-grid" aria-label="Calculation results">
         {% if error_exists %}
         {% for error in errors %}
-            <li>
-                <p>{{ error }}</p>     
-            </li>
+            <article class="pt-record-card"><p>{{ error }}</p></article>
         {% endfor %}
         {% else %}
-            <p>no errors recorded</p>
+            <article class="pt-record-card"><p>No errors recorded.</p></article>
         {% endif %}
+        </section>
 
-        <ul>
+        <section class="pt-player-grid" aria-label="Players">
         {% for player in players %}
-            <li>
-                    <h2><a href="{% url "single_player_page" player.pk %}">
-                        {{player.first}} {{player.last}} ({{ player.first_spring }}-{{ player.last_spring }})    
-                    </a></h2> 
-            </li>
+            <article class="pt-player-card">
+                <h2><a href="{% url "single_player_page" player.pk %}">
+                    {{player.first}} {{player.last}} ({{ player.first_spring }}-{{ player.last_spring }})
+                </a></h2>
+            </article>
         {% endfor %}
-        </ul>
+        </section>
 
         <h3>View <a href="{% url "players" %}">list of players</a></h3>
     </div>

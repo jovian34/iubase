@@ -7,13 +7,16 @@
 
 {% block content %}
 
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
+<section class="pt-roster-layout">
+    <header class="pt-section-card pt-roster-summary">
         <h3>Total Commitments from the Portal: {{ total_in }}</h3>
-        <ul>
+    </header>
+    <section class="pt-card-grid" aria-label="Incoming transfer commitments">
         {% for transaction in incoming %}
-            <li>
+            <article class="pt-record-card">
+                {% if transaction.player.headshot %}
+                    <img class="pt-portal-side-image pt-portal-player-headshot" src="{{ transaction.player.headshot }}" alt="{{ transaction.player.first }} {{ transaction.player.last }}">
+                {% endif %}
                 <h3><a href="{% url "single_player_page" transaction.player.pk %}">{{transaction.player.first}} {{transaction.player.last}}</a></h3>
                 {% if transaction.other_team %}
                     <p><a href="{{ transaction.citation }}">From {{ transaction.other_team }}</a> on {{ transaction.trans_date }}</p>
@@ -23,20 +26,21 @@
                 {% if transaction.comment %}
                     <p><em>{{ transaction.comment }}</em></p>
                 {% endif %}
-            </li>
+            </article>
         {% endfor %}
-        </ul>
-    </div>
-</div>
+    </section>
 
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
+    <header class="pt-section-card pt-roster-summary">
         <h3>Total IU Players in the Portal: {{ total_out }}</h3>
-        </em></p>
-        <ul>
+    </header>
+    <section class="pt-card-grid" aria-label="Players in the transfer portal">
         {% for transaction in outgoing %}
-            <li>
+            <article class="pt-record-card">
+                {% for commit in outgoing_commit %}
+                    {% if transaction.player.pk == commit.player.pk and commit.other_team and commit.other_team.logo %}
+                        <img class="pt-portal-side-image pt-portal-school-logo" src="{{ commit.other_team.logo }}" alt="{{ commit.other_team }} logo">
+                    {% endif %}
+                {% endfor %}
                 <h3><a href="{% url "single_player_page" transaction.player.pk %}">{{transaction.player.first}} {{transaction.player.last}}</a></h3> 
                 <p><a href="{{ transaction.citation }}">Entered the portal</a> on {{transaction.trans_date}}
                 {% if transaction.comment %}
@@ -50,10 +54,9 @@
                         {% endif %}
                     {% endif %}
                 {% endfor %}
-            </li>
+            </article>
         {% endfor %}
-        </ul>
-    </div>
-</div>
+    </section>
+</section>
 
 {% endblock %}

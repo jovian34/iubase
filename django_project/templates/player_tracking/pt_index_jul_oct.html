@@ -7,20 +7,18 @@
 
 {% block content %}
 
-{% if perms.player_tracking.add_player %}
-<div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">    
-            <a href="{% url "add_player" %}"><button class="add-button admin-terminal-button">Add Player</button></a>
-    </div>
-</div>
-{% endif %}
-
-{% if perms.player_tracking.add_accolade %}
+{% if perms.player_tracking.add_player or perms.player_tracking.add_accolade %}
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
-        <a href="{% url "red_belt_entry" this_year %}"><button>Enter Weekly Red Belts</button></a>
+        <nav class="site-admin-navigation" aria-label="Player administration">
+        {% if perms.player_tracking.add_player %}
+            <a href="{% url "add_player" %}"><button class="add-button admin-terminal-button">Add Player</button></a>
+        {% endif %}
+        {% if perms.player_tracking.add_accolade %}
+            <a href="{% url "red_belt_entry" this_year %}"><button class="admin-terminal-button">Enter Weekly Red Belts</button></a>
+        {% endif %}
+        </nav>
     </div>
 </div>
 {% endif %}
@@ -34,8 +32,9 @@
 </div>
 
     <div class="column-12 clear-both">
-
-        <div class="column-6 season-team-column">
+        <div class="pt-section-grid">
+        <div class="column-6 season-team-column pt-section-card">
+        {% if spring_action_shot %}<img class="pt-section-card-image" src="{{ spring_action_shot }}" alt="Indiana player in action">{% endif %}
         <h2>Incoming team:</h2>
         <h3><a href="{% url "portal" this_year %}">Transfer Portal {{ this_year }}</a></h3>
         <h3><a href="{% url "incoming_players" this_year %}">Incoming Players For Fall {{ this_year }}</a></h3>
@@ -43,7 +42,8 @@
         <h3><a href="{% url "summer_assignments" this_year %}">Summer {{ this_year }} Collegiate League Assignments</a></h3>
         </div>
 
-        <div class="column-6 season-team-column">
+        <div class="column-6 season-team-column pt-section-card">
+        {% if fall_action_shot %}<img class="pt-section-card-image" src="{{ fall_action_shot }}" alt="Indiana player in action">{% endif %}
         <h2>Last spring's team:</h2>
         <h3><a href="{% url "spring_roster" this_year %}">Spring {{ this_year }} Roster</a></h3>  
         <h3><a href="{% url "spring_depth_chart" this_year %}">Spring {{ this_year }} Depth Chart</a></h3>        
@@ -56,11 +56,13 @@
         <h3><a href="{% url "draft_combine_attendees" last_year %}">{{ last_year }} Draft Combine Attendees</a></h3>
         -->
         </div>
+        </div>
     </div>
 
     <div class="column-12 clear-both">
         <div class="column-3"></div>
-        <div class="column-6">
+        <div class="column-6 pt-section-card">
+            {% if draft_action_shot %}<img class="pt-section-card-image" src="{{ draft_action_shot }}" alt="Indiana player drafted in {{ this_year }}">{% endif %}
             <h2>MLB Draft</h2>
             <h3><a href="{% url "drafted_players" this_year %}">Players Selected in the {{ this_year }} MLB Draft</a></h3>
             <h3><a href="{% url "draft_transactions" %}">All MLB Draft and Pro Signing Transactions</a></h3>
@@ -69,7 +71,7 @@
 
     <div class="column-12 clear-both">
         <div class="column-3"></div>
-        <div class="column-6">
+        <div class="column-6 pt-section-card">
 
                 <h3><a href="{% url "players"  %}">All Players in the database</a></h3>
         <p>Includes publicly available data for players and commits who were on campus from Fall 2023 forward.

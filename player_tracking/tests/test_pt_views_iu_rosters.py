@@ -33,6 +33,29 @@ def test_fall_roster_renders(client, players, teams, annual_rosters):
     assert "Nick Mitchell" in response.content.decode()
     assert "Jack Moffitt" in response.content.decode()
     assert "Brayden" not in response.content.decode()
+    page = BeautifulSoup(response.content, "html.parser")
+    assert page.select("article.pt-player-card")
+
+
+@pytest.mark.django_db
+def test_fall_roster_cards_show_action_shots_and_right_aligned_headshots(
+    client, players, teams, annual_rosters
+):
+    response = client.get(
+        reverse("fall_roster", args=[f"{this_year - 1}"]),
+        HTTP_HX_REQUEST="true",
+    )
+    page = BeautifulSoup(response.content, "html.parser")
+    cards = page.select("article.pt-player-card")
+    devin_card = next(card for card in cards if "Devin Taylor" in card.get_text())
+    jake_card = next(card for card in cards if "Jake Stadler" in card.get_text())
+
+    action_shot = devin_card.select_one("img.pt-card-image")
+    assert action_shot["src"] == players.devin_taylor.action_shot
+    assert devin_card.select_one("img.pt-roster-headshot")["src"] == (
+        players.devin_taylor.headshot
+    )
+    assert jake_card.select_one(".pt-card-image-placeholder")
 
 
 @pytest.mark.django_db

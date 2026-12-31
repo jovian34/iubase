@@ -16,10 +16,9 @@
     </div>
 </div>
 
-{% for player in players%}
-<div class="column-12 clear-left">    
-    <div class="column-3"></div>
-    <div class="column-6">
+<section class="pt-player-grid" aria-label="Players">
+{% for player in players %}
+    <article class="pt-player-card">
         <img src="{{ player.headshot }}" class="thumbnail" alt="{{player.first}} {{player.last}}">
         <h3><a href="{% url "single_player_page" player.pk %}">
             {{player.first}} {{player.last}}    
@@ -40,10 +39,9 @@
             <li><p>Weight: {{ player.weight }} lbs.<p></li>
             <li><p>Hometown: {{ player.home_city }}, {{ player.home_state }}, {{ player.home_country }}<p></li>                
         </ul>
-        
-    </div>
-</div>
+    </article>
 {% endfor %}
+</section>
 
 
 {% endblock %}

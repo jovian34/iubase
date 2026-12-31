@@ -2,11 +2,12 @@ import pytest
 from django.urls import reverse
 from datetime import date
 from unittest.mock import Mock
+from bs4 import BeautifulSoup
 
 from accounts.tests.fixtures import logged_user_schwarbs
 from index import models as index_models
 from live_game_blog.tests.fixtures.teams import teams
-from player_tracking.models import AnnualRoster
+from player_tracking.models import AnnualRoster, Transaction
 from player_tracking.tests.fixtures.annual_rosters import annual_rosters
 from player_tracking.tests.fixtures.players import players
 
@@ -60,6 +61,75 @@ def test_pt_index_renders_current_red_belt_entry_link_if_permitted(
     red_belt_entry_url = reverse("red_belt_entry", args=[this_year])
     assert response.status_code == 200
     assert f'href="{red_belt_entry_url}"' in response.content.decode()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("month", [6, 7])
+def test_pt_index_add_player_and_red_belt_actions_share_admin_bar(
+    admin_client, monkeypatch, month
+):
+    monkeypatch.setattr(
+        "player_tracking.views.pt_index.date",
+        Mock(today=Mock(return_value=date(this_year, month, 15))),
+    )
+    response = admin_client.get(reverse("pt_index"))
+    soup = BeautifulSoup(response.content, "html.parser")
+    admin_bars = soup.select(".site-admin-navigation")
+
+    assert response.status_code == 200
+    assert any(
+        "Add Player" in admin_bar.get_text(" ", strip=True)
+        and "Enter Weekly Red Belts" in admin_bar.get_text(" ", strip=True)
+        for admin_bar in admin_bars
+    )
+
+
+@pytest.mark.django_db
+def test_pt_index_cards_show_action_shots_from_rosters_and_drafted_players(
+    client, monkeypatch, players, teams
+):
+    monkeypatch.setattr(
+        "player_tracking.views.pt_index.date",
+        Mock(today=Mock(return_value=date(this_year, 11, 15))),
+    )
+    season_year = this_year + 1
+    AnnualRoster.objects.create(
+        spring_year=season_year,
+        status="Spring Roster",
+        team=teams.indiana,
+        player=players.devin_taylor,
+        primary_position="Pitcher",
+    )
+    AnnualRoster.objects.create(
+        spring_year=season_year,
+        status="Fall Roster",
+        team=teams.indiana,
+        player=players.devin_taylor,
+        primary_position="Pitcher",
+    )
+    Transaction.objects.create(
+        player=players.devin_taylor,
+        trans_event="Drafted",
+        trans_date=date(this_year, 7, 14),
+    )
+
+    response = client.get(reverse("pt_index"))
+    page = BeautifulSoup(response.content, "html.parser")
+    cards_by_heading = {
+        card.find("h2").get_text(" ", strip=True): card
+        for card in page.select(".pt-section-card")
+        if card.find("h2")
+    }
+
+    for heading in (
+        f"Spring {season_year} Team",
+        f"Fall {season_year} Team",
+        "MLB Draft",
+    ):
+        card = cards_by_heading[heading]
+        image = card.find("img", class_="pt-section-card-image")
+        assert image["src"] == players.devin_taylor.action_shot
+        assert image.find_next_sibling("h2") is not None
 
 
 @pytest.mark.django_db

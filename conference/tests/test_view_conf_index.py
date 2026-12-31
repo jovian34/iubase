@@ -52,6 +52,23 @@ def test_registered_user_reaches_my_pickem_after_anonymous_login_link(
 
 
 @pytest.mark.django_db
+def test_unregistered_user_reaches_registration_after_anonymous_login_link(
+    client, user_not_logged_in
+):
+    spring_year = year.get_spring_year()
+    response = client.get(urls.reverse("conf_index"))
+    login_url = response.context["pickem_url"]
+    assert urlsplit(login_url).path == "/accounts/google/login/"
+    return_url = parse_qs(urlsplit(login_url).query)["next"][0]
+    assert return_url == urls.reverse("my_pickem", args=[spring_year])
+
+    client.force_login(user_not_logged_in)
+    response = client.get(return_url)
+    assert response.status_code == 302
+    assert response.url == urls.reverse("pickem_register", args=[spring_year])
+
+
+@pytest.mark.django_db
 def test_conf_index_pickem_link_sends_logged_in_unregistered_user_to_register(
     client, logged_user_schwarbs
 ):

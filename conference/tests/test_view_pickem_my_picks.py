@@ -38,8 +38,10 @@ def test_pickem_my_pickem_renders_template(client, staff_josh, pick_reg_annual):
 
 @pytest.mark.django_db
 def test_pickem_my_pickem_forwards_to_register_if_not_registered(client, random_guy):
-    response = client.get(urls.reverse("my_pickem", args=[year.get_this_year()]))
+    spring_year = year.get_this_year()
+    response = client.get(urls.reverse("my_pickem", args=[spring_year]))
     assert response.status_code == 302
+    assert response.url == urls.reverse("pickem_register", args=[spring_year])
 
 
 @pytest.mark.django_db

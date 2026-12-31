@@ -51,7 +51,7 @@
             {% if can_view_traffic %}
                 <span class="game-traffic-counts">Month: {{ month_hits }} hits | Day: {{ day_hits }} hits</span>
             {% endif %}
-            <button class="navigation-action-control"
+            <button class="navigation-action-control edit-button"
                     hx-get="{% url 'edit_game_info' game.pk %}"
                     hx-target="#game-info-editor"
                     type="button">Edit Game Info</button>
@@ -77,10 +77,10 @@
     <div class="site-admin-navigation lgb-entry-admin-bar" role="group" aria-label="Blog administration">
         <span>BLOG TOOLS</span>
         <div class="lgb-entry-admin-actions">
-            <button class="navigation-action-control" type="button"
+            <button class="navigation-action-control add-button" type="button"
                     hx-get="{% url "add_blog_entry_only" game.pk %}"
                     hx-target="#blog-entry-editor">Add Blog Entry Only</button>
-            <button class="navigation-action-control" type="button"
+            <button class="navigation-action-control add-button" type="button"
                     hx-get="{% url "add_blog_plus_scoreboard" game.pk %}"
                     hx-target="#blog-entry-editor">Add Blog Entry plus Scoreboard</button>
         </div>

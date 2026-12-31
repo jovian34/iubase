@@ -35,7 +35,7 @@ def test_add_series_get_renders(admin_client, conferences, conf_teams, teams):
     ucla = response.content.decode().find("UCLA")
     assert rut < ucla
     expected_button = (
-        f'<button class="add-button" type="submit" value="Submit">'
+        f'<button class="add-button admin-terminal-button" type="submit" value="Submit">'
         f"Add {spring_year} Conference Series<"
     )
     assert expected_button in response.content.decode()

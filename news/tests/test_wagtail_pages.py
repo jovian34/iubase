@@ -102,7 +102,7 @@ def test_public_article_shows_new_tab_edit_link_only_to_page_editors(client):
 
     assert response.status_code == 200
     assert (
-        f'<a class="edit-button" href="{edit_url}" target="_blank" '
+        f'<a class="edit-button admin-terminal-button" href="{edit_url}" target="_blank" '
         'rel="noopener">Edit Article</a>'
     ).encode() in response.content
 

@@ -3,7 +3,7 @@
     <h3>Other Accolades:</h3>
     <div id="add-accolade-control">
         {% if perms.player_tracking.add_accolade %}
-            <button class="add-button"
+            <button class="add-button admin-terminal-button"
                 hx-get="{% url "add_accolade" player.pk %}"
                 hx-target="#add-accolade-control">add accolade</button>
         {% endif %}
@@ -25,7 +25,7 @@
                         <div class="record-actions">
                             <div id="edit-accolade-{{ accolade.pk }}-control">
                                 {% if perms.player_tracking.change_accolade %}
-                                    <button class="edit-button"
+                                    <button class="edit-button admin-terminal-button"
                                         hx-get="{% url "edit_accolade" accolade.pk %}"
                                         hx-target="#edit-accolade-{{ accolade.pk }}-control"
                                         aria-label="Edit"

@@ -5,7 +5,7 @@
         <h3>{{ outside_indiana_percentage }}% are from outside of Indiana</h3>
         {% if perms.player_tracking.add_annualroster %}
             <button
-                class="add-button"
+                class="add-button admin-terminal-button"
                 hx-get="{% url 'enter_fall_roster' fall_year %}"
                 hx-target="#fall-content"
                 hx-push-url="true">Enter Fall Roster</button>

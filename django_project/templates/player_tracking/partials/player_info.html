@@ -3,7 +3,7 @@
         <h1>{{ page_title }}</h1>
         <div id="edit-player-info-control">
             {% if perms.player_tracking.change_player %}
-                <button class="edit-button"
+                <button class="edit-button admin-terminal-button"
                     hx-get="{% url "edit_player" player.pk %}"
                     hx-target="#player-info-content"
                     aria-label="Edit player info"

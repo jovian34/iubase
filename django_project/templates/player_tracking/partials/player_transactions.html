@@ -3,7 +3,7 @@
     <h3>Transactions:</h3>
     <div id="add-transaction-control">
         {% if perms.player_tracking.add_transaction %}
-            <button class="add-button"
+            <button class="add-button admin-terminal-button"
                 hx-get="{% url "add_transaction" player.pk %}"
                 hx-target="#add-transaction-control">add transaction</button>
         {% endif %}
@@ -23,7 +23,7 @@
                 <div class="record-actions">
                     <div id="edit-transaction-{{ transaction.pk }}-control">
                         {% if perms.player_tracking.change_transaction %}
-                            <button class="edit-button"
+                            <button class="edit-button admin-terminal-button"
                                 hx-get="{% url "edit_transaction" transaction.pk %}"
                                 hx-target="#edit-transaction-{{ transaction.pk }}-control"
                                 aria-label="Edit transaction"

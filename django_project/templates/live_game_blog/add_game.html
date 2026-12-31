@@ -11,14 +11,14 @@
     <div class="column-3"></div>
     <div class="column-6">
         {% if perms.live_game_blog.add_team %}
-            <a href="{% url "add_team" %}"><button class="add-button">Add team</button></a>
+            <a href="{% url "add_team" %}"><button class="add-button admin-terminal-button">Add team</button></a>
         {% endif %}
         {% if perms.live_game_blog.add_stadium %}
             <a href="{% url "stadiums" %}"><button>Stadiums</button></a>
         {% endif %}
 
         <div class="column-12 clear-both" id="add-game-form">
-            <button class="add-button"
+            <button class="add-button admin-terminal-button"
                     hx-get="{% url "add_neutral_game" %}"
                     hx-target="#add-game-form">
                     Game at Neutral Site
@@ -26,7 +26,7 @@
             <form action="{% url "add_game" %}" method="post">
                 {% csrf_token %}
                 {{ form }}
-                <button class="add-button" type="submit" value="Submit">{{ page_title }}</button>
+                <button class="add-button admin-terminal-button" type="submit" value="Submit">{{ page_title }}</button>
             </form>
         </div>
 

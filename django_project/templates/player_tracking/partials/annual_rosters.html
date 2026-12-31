@@ -1,14 +1,14 @@
 <div id="annual-rosters">
     <div id="add-roster-year-control">
         {% if perms.player_tracking.add_annualroster %}
-            <button class="add-button"
+            <button class="add-button admin-terminal-button"
                 hx-get="{% url "add_roster_year" player.pk %}"
                 hx-target="#add-roster-year-control">add roster year</button>
         {% endif %}
     </div>
     <div id="add-roster-accolade-control">
         {% if perms.player_tracking.add_accolade %}
-            <button class="add-button"
+            <button class="add-button admin-terminal-button"
                 hx-get="{% url "add_accolade" player.pk %}"
                 hx-target="#add-roster-accolade-control"
                 hx-headers='{"X-Player-Section": "annual-rosters"}'>add accolade</button>
@@ -24,7 +24,7 @@
                         <div class="record-actions">
                             <div id="edit-roster-{{ roster.pk }}-control">
                                 {% if perms.player_tracking.change_annualroster %}
-                                    <button class="edit-button"
+                                    <button class="edit-button admin-terminal-button"
                                         hx-get="{% url "edit_roster_year" roster.pk %}"
                                         hx-target="#edit-roster-{{ roster.pk }}-control"
                                         aria-label="Edit"
@@ -63,7 +63,7 @@
                                     <div class="record-actions">
                                         <div id="edit-accolade-{{ accolade.pk }}-control">
                                             {% if perms.player_tracking.change_accolade %}
-                                                <button class="edit-button"
+                                                <button class="edit-button admin-terminal-button"
                                                     hx-get="{% url "edit_accolade" accolade.pk %}"
                                                     hx-target="#edit-accolade-{{ accolade.pk }}-control"
                                                     aria-label="Edit"

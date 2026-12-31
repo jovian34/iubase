@@ -13,7 +13,7 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
-        <a href="{% url "add_series" spring_year %}"><button class="add-button">Add a series</button></a>
+        <a href="{% url "add_series" spring_year %}"><button class="add-button admin-terminal-button">Add a series</button></a>
     </div>
 </div>
 {% endif %}
@@ -38,7 +38,7 @@
                         <div class="column-12 clear-both" id="series-{{ matchup.pk }}">
                             <h1 class="matchup">
                             {% if perms.conference.change_confseries %}
-                                <button class="edit-button"
+                                <button class="edit-button admin-terminal-button"
                                         hx-get="{% url 'edit_series' matchup.pk %}"
                                         hx-target="#edit-form-{{ matchup.pk }}"
                                         hx-swap="innerHTML"
@@ -47,7 +47,7 @@
                                 </button>
                             {% endif %}
                             {% if perms.conference.change_confseries %}
-                                <button class="add-button"
+                                <button class="add-button admin-terminal-button"
                                         hx-get="{% url 'add_away_win' matchup.pk %}"
                                         hx-target="#series-{{ matchup.pk }}"
                                         type="button">
@@ -62,13 +62,13 @@
                             {% if matchup.start_date <= today %}<span class="at-symbol">{{ matchup.home_wins|floatformat:"-1" }}</span>{% endif %}
 
                             {% if perms.conference.change_confseries %}
-                                <button class="add-button"
+                                <button class="add-button admin-terminal-button"
                                         hx-get="{% url 'add_home_win' matchup.pk %}"
                                         hx-target="#series-{{ matchup.pk }}"
                                         type="button">
                                     +1
                                 </button>
-                                <button class="add-button"
+                                <button class="add-button admin-terminal-button"
                                         hx-get="{% url 'add_tie' matchup.pk %}"
                                         hx-target="#series-{{ matchup.pk }}"
                                         type="button">

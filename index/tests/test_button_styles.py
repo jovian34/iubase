@@ -22,11 +22,7 @@ BUTTON_CLASSES = (
 
 
 def get_button_context(button):
-    context = f"{button.get_text(' ', strip=True)} {button}"
-    action_parent = button.find_parent(["a", "form"])
-    if action_parent:
-        context = f"{context} {action_parent}"
-    return context
+    return f"{button.get_text(' ', strip=True)} {button}"
 
 
 def button_action(button):
@@ -80,12 +76,51 @@ def test_action_buttons_use_semantic_css_class(action, expected_class):
     )
 
 
-@pytest.mark.parametrize("selector", (".edit-button", ".delete-button"))
-def test_edit_and_delete_buttons_are_unshaded_with_thin_red_border(selector):
-    declarations = get_css_declarations(selector)
+def test_add_and_edit_buttons_use_admin_terminal_styles():
+    incorrectly_styled_buttons = []
+    for template_path in TEMPLATES_ROOT.rglob("*.html"):
+        relative_path = template_path.relative_to(TEMPLATES_ROOT)
+        if relative_path.parts[0] == "conference" and "pickem" in relative_path.stem:
+            continue
+
+        template = BeautifulSoup(template_path.read_text(), "html.parser")
+        for button in template.find_all(["a", "button"]):
+            if button.name == "a" and button.find("button") is not None:
+                continue
+            action = button_action(button)
+            if action not in {"add", "edit"}:
+                continue
+
+            classes = button.get("class", [])
+            is_terminal_button = "admin-terminal-button" in classes
+            is_navigation_button = (
+                "navigation-action-control" in classes
+                and button.find_parent(class_="site-admin-navigation") is not None
+            ) or button.find_parent(class_="lgb-games-admin-navigation") is not None
+            if not (is_terminal_button or is_navigation_button):
+                label = button.get_text(" ", strip=True)
+                incorrectly_styled_buttons.append(f"{relative_path}: {label}")
+
+    assert not incorrectly_styled_buttons, (
+        "Add/edit controls missing admin terminal styling: "
+        + ", ".join(incorrectly_styled_buttons)
+    )
+
+
+def test_delete_buttons_are_unshaded_with_thin_red_border():
+    declarations = get_css_declarations(".delete-button")
 
     assert declarations["border"] == "1px solid var(--red)"
     assert declarations["background-color"] == "transparent"
+
+
+def test_admin_terminal_buttons_use_green_text_on_black_background():
+    declarations = get_css_declarations(".admin-terminal-button")
+
+    assert declarations["background"] == "#080d08"
+    assert declarations["border"] == "1px solid #39ff14"
+    assert declarations["color"] == "#39ff14"
+    assert declarations["font-family"] == '"VT323", "Courier New", monospace'
 
 
 def test_roster_heading_places_actions_beside_title():

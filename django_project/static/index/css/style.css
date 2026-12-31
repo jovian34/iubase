@@ -502,6 +502,21 @@ button {
 	text-decoration: underline;
 }
 
+.conference-app .admin-terminal-button {
+	background: #080d08;
+	border: 1px solid #39ff14;
+	color: #39ff14;
+	font-family: "VT323", "Courier New", monospace;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
+.conference-app .admin-terminal-button:hover,
+.conference-app .admin-terminal-button:focus-visible {
+	background: rgba(57, 255, 20, 0.14);
+	border-color: #39ff14;
+	text-decoration: underline;
+}
+
 a.edit-button {
     color: var(--red);
     display: inline-block;
@@ -510,6 +525,21 @@ a.edit-button {
     margin: 5px;
     padding: 4px 8px;
     text-decoration: none;
+}
+
+a.admin-terminal-button {
+	background: #080d08;
+	border: 1px solid #39ff14;
+	color: #39ff14;
+	font-family: "VT323", "Courier New", monospace;
+	text-shadow: 0 0 0.35rem rgba(57, 255, 20, 0.55);
+}
+
+a.admin-terminal-button:hover,
+a.admin-terminal-button:focus-visible {
+	background: rgba(57, 255, 20, 0.14);
+	border-color: #39ff14;
+	text-decoration: underline;
 }
 
 .delete-button {
@@ -1608,6 +1638,12 @@ a:visited {
 a:active {
     color: var(--link-active);
 	text-decoration: none;
+}
+
+a.edit-button.admin-terminal-button:link,
+a.edit-button.admin-terminal-button:visited,
+a.edit-button.admin-terminal-button:active {
+	color: #39ff14;
 }
 
 

@@ -33,6 +33,11 @@ urlpatterns = [
     urls.path("pickem_register/<spring_year>/", pickem_register.view, name="pickem_register"),
     urls.path("my_pickem/<spring_year>/", my_pickem.view, name="my_pickem"),
     urls.path(
+        "my_pickem/<spring_year>/week/<str:start_date>/",
+        my_pickem.week,
+        name="my_pickem_week",
+    ),
+    urls.path(
         "pickem_user/<spring_year>/<user_id>/",
         pickem_user.view,
         name="pickem_user",

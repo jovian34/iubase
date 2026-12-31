@@ -163,6 +163,207 @@ body {
 	box-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.16);
 }
 
+.pickem-week-card {
+	background: rgba(252, 251, 244, 0.96);
+	border: 1px solid var(--grey-dark);
+	border-top: 0.35rem solid var(--big-ten-blue);
+	border-radius: 0.35rem;
+	box-shadow: 0 0.2rem 0.7rem rgba(0, 0, 0, 0.16);
+	margin: 1.5rem 0;
+	overflow: hidden;
+}
+
+.pickem-week-card-image,
+.pickem-week-card-image-placeholder {
+	display: block;
+	height: 7rem;
+	object-fit: cover;
+	object-position: center;
+	width: 100%;
+}
+
+.pickem-week-card-image-placeholder {
+	background: var(--big-ten-blue);
+}
+
+.pickem-week-card-content {
+	padding: 1rem;
+}
+
+.pickem-week-card-content h2 {
+	margin: 0 0 0.75rem;
+}
+
+.pickem-week-toggle {
+	background: var(--big-ten-blue);
+	border: 1px solid var(--big-ten-blue);
+	border-radius: 0.25rem;
+	color: var(--white);
+	cursor: pointer;
+	padding: 0.55rem 0.9rem;
+}
+
+.pickem-week-toggle:hover,
+.pickem-week-toggle:focus-visible {
+	background: #006b9f;
+	border-color: #006b9f;
+}
+
+.pickem-week-expanded {
+	margin-top: 1rem;
+}
+
+.pickem-week-expanded form {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.pickem-series-choice {
+	border: 1px solid var(--grey);
+	border-radius: 0.25rem;
+	margin: 0;
+	min-width: 0;
+	padding: 0.75rem;
+}
+
+.pickem-series-choice legend {
+	font-family: var(--font-head);
+	font-size: 1.1rem;
+	padding: 0 0.35rem;
+}
+
+.pickem-series-choice > p {
+	font-size: 0.9rem;
+	margin: 0 0 0.6rem;
+}
+
+.pickem-series-options {
+	display: grid;
+	gap: 0.5rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.pickem-series-options label {
+	align-items: center;
+	background: var(--cream);
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.25rem;
+	cursor: pointer;
+	display: flex;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0.45rem 0.65rem;
+}
+
+.pickem-series-options input[type="radio"] {
+	flex: 0 0 auto;
+	height: 1.1rem;
+	margin: 0;
+	width: 1.1rem;
+}
+
+.pickem-series-options label:has(input:checked) {
+	background: #e2f2fa;
+	border-color: var(--big-ten-blue);
+}
+
+.pickem-result-teams {
+	display: grid;
+	gap: 0.5rem;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pickem-result-team {
+	align-items: center;
+	background: var(--cream);
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.25rem;
+	display: grid;
+	gap: 0.4rem;
+	grid-template-columns: auto minmax(0, 1fr);
+	padding: 0.65rem;
+}
+
+.pickem-result-team--picked {
+	box-shadow: inset 0 0 0 2px var(--big-ten-blue);
+}
+
+.pickem-result-team--correct,
+.pickem-result-team--leading {
+	background: #e8f5e9;
+	border-color: #26733a;
+}
+
+.pickem-result-team--wrong,
+.pickem-result-team--behind {
+	background: #fbeaea;
+	border-color: var(--crimson);
+}
+
+.pickem-result-team--tie,
+.pickem-result-team--tied {
+	background: #fff5dc;
+	border-color: #9a6a00;
+}
+
+.pickem-result-wins {
+	grid-column: 1 / -1;
+}
+
+.pickem-pick-badge {
+	background: var(--big-ten-blue);
+	border-radius: 1rem;
+	color: var(--white);
+	font-size: 0.75rem;
+	font-weight: 700;
+	grid-column: 1 / -1;
+	justify-self: start;
+	padding: 0.15rem 0.55rem;
+}
+
+.pickem-result-message {
+	font-weight: 700;
+}
+
+.pickem-result-message--correct {
+	color: #176b2c;
+}
+
+.pickem-result-message--wrong {
+	color: var(--crimson);
+}
+
+.pickem-result-message--tie {
+	color: #795400;
+}
+
+.pickem-week-expanded form button {
+	background: var(--big-ten-blue);
+	border: 1px solid var(--big-ten-blue);
+	border-radius: 0.25rem;
+	color: var(--white);
+	cursor: pointer;
+	justify-self: start;
+	min-height: 2.75rem;
+	padding: 0.55rem 1rem;
+}
+
+.pickem-week-status {
+	color: #176b2c;
+	font-weight: 700;
+}
+
+.pickem-week-error {
+	color: var(--crimson);
+	font-weight: 700;
+}
+
+@media (max-width: 36rem) {
+	.pickem-result-teams {
+		grid-template-columns: 1fr;
+	}
+}
+
 .conf-schedule-week {
 	margin: 1.5rem 0;
 	padding: 1rem;
@@ -423,6 +624,44 @@ body {
 .conference-app h1,
 .conference-app h2,
 .conference-app h3 {
+	color: var(--big-ten-blue);
+}
+
+.conference-index-card {
+	background: rgba(252, 251, 244, 0.96);
+	border: 1px solid var(--grey-dark);
+	border-top: 0.35rem solid var(--big-ten-blue);
+	border-radius: 0.4rem;
+	box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.1);
+	margin: 1rem auto;
+	max-width: 42rem;
+	overflow: hidden;
+	padding: 1rem;
+}
+
+.conference-index-card-image {
+	display: block;
+	height: 8rem;
+	margin: -1rem -1rem 0.75rem;
+	object-fit: cover;
+	object-position: center;
+	width: calc(100% + 2rem);
+}
+
+.conference-index-links {
+	display: grid;
+	gap: 0.25rem 1rem;
+}
+
+.conference-index-links h3 {
+	margin: 0;
+}
+
+.conference-index-links a:link,
+.conference-index-links a:visited,
+.conference-index-links a:hover,
+.conference-index-links a:focus-visible,
+.conference-index-links a:active {
 	color: var(--big-ten-blue);
 }
 

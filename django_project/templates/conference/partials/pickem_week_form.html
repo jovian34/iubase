@@ -1,0 +1,62 @@
+<div class="pickem-week-expanded">
+    {% if saved %}<p class="pickem-week-status" role="status">Your picks were saved.</p>{% endif %}
+    {% if form_error %}<p class="pickem-week-error" role="alert">Choose a team for each game in this week.</p>{% endif %}
+    {% if start_date > today %}
+        <form method="post"
+              action="{{ week_url }}"
+              hx-post="{{ week_url }}"
+              hx-target="#{{ details_id }}"
+              hx-swap="innerHTML">
+            {% csrf_token %}
+    {% endif %}
+        {% for row in series_rows %}
+            <fieldset class="pickem-series-choice">
+                <legend>{{ row.series.away_team }} at {{ row.series.home_team }}</legend>
+                <p>Series starts {{ row.series.start_date|date:"F j, Y" }}.</p>
+                {% if row.is_results %}
+                    <div class="pickem-result-teams">
+                        <div class="pickem-result-team{% if row.pick.pick_id == row.series.away_team_id %} pickem-result-team--picked pickem-result-team--{{ row.pick_status }}{% endif %}">
+                            <img class="pickem-team-logo" src="{{ row.series.away_team.logo }}" alt="">
+                            <span>{{ row.series.away_team }}</span>
+                            <strong class="pickem-result-wins">{{ row.series.away_wins|floatformat:"-1" }} wins</strong>
+                            {% if row.pick.pick_id == row.series.away_team_id %}<span class="pickem-pick-badge">Your pick</span>{% endif %}
+                        </div>
+                        <div class="pickem-result-team{% if row.pick.pick_id == row.series.home_team_id %} pickem-result-team--picked pickem-result-team--{{ row.pick_status }}{% endif %}">
+                            <img class="pickem-team-logo" src="{{ row.series.home_team.logo }}" alt="">
+                            <span>{{ row.series.home_team }}</span>
+                            <strong class="pickem-result-wins">{{ row.series.home_wins|floatformat:"-1" }} wins</strong>
+                            {% if row.pick.pick_id == row.series.home_team_id %}<span class="pickem-pick-badge">Your pick</span>{% endif %}
+                        </div>
+                    </div>
+                    {% if row.pick_status == "correct" %}<p class="pickem-result-message pickem-result-message--correct">Pick successful</p>
+                    {% elif row.pick_status == "wrong" %}<p class="pickem-result-message pickem-result-message--wrong">Pick unsuccessful</p>
+                    {% elif row.pick_status == "tie" %}<p class="pickem-result-message pickem-result-message--tie">Series tied</p>
+                    {% elif row.pick_status == "leading" %}<p class="pickem-result-message">Your pick is currently leading</p>
+                    {% elif row.pick_status == "behind" %}<p class="pickem-result-message pickem-result-message--wrong">Your pick is currently behind</p>
+                    {% elif row.pick_status == "tied" %}<p class="pickem-result-message pickem-result-message--tie">Series currently tied</p>{% endif %}
+                {% else %}
+                    <div class="pickem-series-options">
+                        <label>
+                            <input type="radio"
+                                   name="pick_{{ row.series.pk }}"
+                                   value="{{ row.series.away_team_id }}"
+                                   required
+                                   {% if row.pick.pick_id == row.series.away_team_id %}checked{% endif %}>
+                            <img class="pickem-team-logo" src="{{ row.series.away_team.logo }}" alt="">
+                            {{ row.series.away_team }}
+                        </label>
+                        <label>
+                            <input type="radio"
+                                   name="pick_{{ row.series.pk }}"
+                                   value="{{ row.series.home_team_id }}"
+                                   required
+                                   {% if row.pick.pick_id == row.series.home_team_id %}checked{% endif %}>
+                            <img class="pickem-team-logo" src="{{ row.series.home_team.logo }}" alt="">
+                            {{ row.series.home_team }}
+                        </label>
+                    </div>
+                {% endif %}
+            </fieldset>
+        {% endfor %}
+        {% if start_date > today %}<button type="submit">Save picks for this week</button></form>{% endif %}
+</div>

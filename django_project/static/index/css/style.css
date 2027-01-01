@@ -1212,6 +1212,45 @@ a.admin-terminal-button:focus-visible {
 	margin: 1rem 0;
 }
 
+.pt-depth-chart-content {
+	background-color: var(--body-background-color);
+	display: flow-root;
+}
+
+.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 800px) {
+	.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1200px) {
+	.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1600px) {
+	.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1920px) {
+	.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 2400px) {
+	.pt-depth-chart-content .pt-card-grid[aria-label="Depth chart positions"] {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+}
+
 .pt-section-grid {
 	display: grid;
 	gap: 1rem;

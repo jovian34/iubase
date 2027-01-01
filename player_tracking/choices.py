@@ -66,6 +66,42 @@ POSITIONS = [
     (None, "None"),
 ]
 
+EXPECTED_STARTER_POSITIONS = [
+    ("SP Friday", "SP Friday"),
+    ("SP Saturday", "SP Saturday"),
+    ("SP Sunday", "SP Sunday"),
+    ("SP Midweek", "SP Midweek"),
+    ("Closer", "Closer"),
+    ("C", "C"),
+    ("1B", "1B"),
+    ("2B", "2B"),
+    ("SS", "SS"),
+    ("3B", "3B"),
+    ("LF", "LF"),
+    ("CF", "CF"),
+    ("RF", "RF"),
+    ("DH", "DH"),
+]
+
+EXPECTED_STARTER_PITCHER_POSITIONS = {
+    "SP Friday",
+    "SP Saturday",
+    "SP Sunday",
+    "SP Midweek",
+    "Closer",
+}
+
+EXPECTED_STARTER_ROSTER_POSITION_BY_ROLE = {
+    "C": "Catcher",
+    "1B": "First Base",
+    "2B": "Second Base",
+    "SS": "Shortstop",
+    "3B": "Third Base",
+    "LF": "Corner Outfield",
+    "CF": "Centerfield",
+    "RF": "Corner Outfield",
+}
+
 ROSTERED_TUPLES = [
     ("Fall Roster", "Fall Roster"),
     ("Spring Roster", "Spring Roster"),

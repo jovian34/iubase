@@ -102,9 +102,22 @@ class AnnualRoster(models.Model):
     secondary_position = models.CharField(
         choices=choices.POSITIONS, null=True, blank=True
     )
+    expected_starting_position = models.CharField(
+        choices=choices.EXPECTED_STARTER_POSITIONS,
+        max_length=20,
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["player", "spring_year"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["spring_year", "expected_starting_position"],
+                condition=models.Q(expected_starting_position__isnull=False),
+                name="unique_expected_starter_per_spring_position",
+            ),
+        ]
 
     def __str__(self) -> str:
         return (

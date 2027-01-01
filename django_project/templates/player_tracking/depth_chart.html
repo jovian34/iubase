@@ -12,6 +12,44 @@
 <div class="column-12 clear-both">
     <div class="column-3"></div>
     <div class="column-6">
+        <section class="pt-card-grid" aria-label="Expected starters">
+            <article class="pt-record-card pt-expected-starters-card">
+                <h2>Expected Starters</h2>
+                <dl class="pt-expected-starters-list">
+                    {% for starter in expected_starters %}
+                        <div>
+                            <dt>{{ starter.position }}</dt>
+                            <dd class="pt-expected-starter-detail">
+                                {% if starter.roster %}
+                                    <a href="{% url 'single_player_page' starter.roster.player.pk %}">{% if starter.throwing_hand %}{{ starter.throwing_hand }} {% endif %}{{ starter.roster.player.first }} {{ starter.roster.player.last }}</a>
+                                    {% if starter.roster.player.headshot %}
+                                        <img class="pt-expected-starter-headshot pt-expected-starter-headshot--right" src="{{ starter.roster.player.headshot }}" alt="{{ starter.roster.player.first }} {{ starter.roster.player.last }} headshot">
+                                    {% endif %}
+                                {% else %}
+                                    To be determined
+                                {% endif %}
+                            </dd>
+                        </div>
+                    {% endfor %}
+                </dl>
+                {% if can_edit_starters %}
+                    <form class="pt-expected-starters-form" method="post">
+                        {% csrf_token %}
+                        <h3>Set Expected Starters</h3>
+                        {% for starter in expected_starters %}
+                            <label for="expected-starter-{{ forloop.counter }}">{{ starter.position }}</label>
+                            <select id="expected-starter-{{ forloop.counter }}" name="expected_starter_{{ starter.position }}">
+                                <option value="">Not assigned</option>
+                                {% for player in starter.players %}
+                                    <option value="{{ player.pk }}" {% if starter.roster.pk == player.pk %}selected{% endif %}>{{ player.player.first }} {{ player.player.last }}</option>
+                                {% endfor %}
+                            </select>
+                        {% endfor %}
+                        <button class="edit-button admin-terminal-button" type="submit">Save Expected Starters</button>
+                    </form>
+                {% endif %}
+            </article>
+        </section>
         <section class="pt-card-grid" aria-label="Depth chart positions">
         {% for position in positions %}
 

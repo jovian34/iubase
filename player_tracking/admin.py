@@ -33,6 +33,7 @@ class AnnualRosterAdmin(admin.ModelAdmin):
         "team",
         "player",
         "status",
+        "expected_starting_position",
     )
 
 

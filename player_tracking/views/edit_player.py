@@ -31,7 +31,7 @@ def render_updated_player_info_or_redirect(request, player_id):
         return single_player_page.render_player_section(
             request,
             player_id,
-            "player_tracking/partials/player_info.html",
+            "player_tracking/partials/player_info_updated.html",
         )
     return shortcuts.redirect(urls.reverse("single_player_page", args=[player_id]))
 

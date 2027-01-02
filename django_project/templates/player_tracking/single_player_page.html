@@ -3,14 +3,26 @@
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block header %}
-    {% include "player_tracking/partials/player_info.html" %}
+    <div id="player-page-header" class="player-heading roster-heading">
+        <h1 id="player-page-name">{{ page_title }}</h1>
+        <div id="edit-player-info-control">
+            {% if perms.player_tracking.change_player %}
+                <button class="edit-button admin-terminal-button"
+                    hx-get="{% url 'edit_player' player.pk %}"
+                    hx-target="#player-info"
+                    hx-swap="outerHTML"
+                    aria-label="Edit player info"
+                    title="Edit player info">✏️</button>
+            {% endif %}
+        </div>
+    </div>
 {% endblock %}
 
 
 {% block content %}
 <div class="column-12 clear-both">
-    <div class="column-3"></div>
-    <div class="column-6">
+    <div class="single-player-page-content">
+        {% include "player_tracking/partials/player_info.html" %}
         {% include "player_tracking/partials/annual_rosters.html" %}
         {% include "player_tracking/partials/other_accolades.html" %}
         {% include "player_tracking/partials/player_transactions.html" %}

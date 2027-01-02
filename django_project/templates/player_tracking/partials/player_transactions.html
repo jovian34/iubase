@@ -1,6 +1,5 @@
-<div id="transactions">
-    <hr>
-    <h3>Transactions:</h3>
+<div id="transactions" class="player-profile-card">
+    <h2 class="player-profile-section-heading">Transactions</h2>
     <div id="add-transaction-control">
         {% if perms.player_tracking.add_transaction %}
             <button class="add-button admin-terminal-button"
@@ -44,7 +43,6 @@
                     </div>
                 </div>
             </li>
-            <hr>
         {% endfor %}
     </ul>
 </div>

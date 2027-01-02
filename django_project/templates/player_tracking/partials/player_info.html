@@ -1,15 +1,8 @@
-<div id="player-info">
-    <div class="player-heading roster-heading">
-        <h1>{{ page_title }}</h1>
-        <div id="edit-player-info-control">
-            {% if perms.player_tracking.change_player %}
-                <button class="edit-button admin-terminal-button"
-                    hx-get="{% url "edit_player" player.pk %}"
-                    hx-target="#player-info-content"
-                    aria-label="Edit player info"
-                    title="Edit player info">✏️</button>
-            {% endif %}
-        </div>
-    </div>
+<div id="player-info" class="player-profile-card">
+    {% if player.action_shot %}
+        <img id="player-photo" class="player-profile-action-shot" src="{{ player.action_shot }}" alt="{{ player.first }} {{ player.last }} action photo">
+    {% else %}
+        <img id="player-photo" class="player-profile-action-shot" src="https://iubase.com/wp-content/uploads/2024/11/53704071552_13227a46a0_k.jpg" alt="Indiana baseball action photo">
+    {% endif %}
     {% include "player_tracking/partials/player_info_content.html" %}
 </div>

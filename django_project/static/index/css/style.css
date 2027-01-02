@@ -1289,6 +1289,93 @@ a.admin-terminal-button:focus-visible {
 	padding: 1rem;
 }
 
+.player-profile-card {
+	background: rgba(252, 251, 244, 0.96);
+	border: 1px solid var(--grey-dark);
+	border-left: 0.3rem solid var(--crimson);
+	border-radius: 0.4rem;
+	box-shadow: 0 0.15rem 0.5rem rgba(0, 0, 0, 0.1);
+	margin: 0;
+	overflow: hidden;
+	padding: 1rem;
+}
+
+.player-profile-card ul {
+	list-style: none;
+	margin: 0.75rem 0 0;
+	padding: 0;
+}
+
+.player-profile-card li + li {
+	margin-top: 0.75rem;
+}
+
+.player-profile-section-heading {
+	background: var(--crimson);
+	border-radius: 0.2rem 0.2rem 0 0;
+	color: var(--white);
+	display: block;
+	margin: -1rem -1rem 1rem;
+	padding: 0.65rem 1rem;
+}
+
+.roster-year-card-list {
+	display: grid;
+	gap: 1rem;
+}
+
+.player-profile-card .roster-year-card-list > .roster-year-card {
+	background: rgba(255, 255, 255, 0.78);
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.3rem;
+	margin: 0;
+	padding: 0.85rem;
+}
+
+.roster-year-card .roster-accolades-list > li + li {
+	margin-top: 0.5rem;
+}
+
+.single-player-page-content {
+	background: transparent;
+	box-sizing: border-box;
+	display: grid;
+	gap: clamp(1.25rem, 2vw, 2rem);
+	grid-template-columns: minmax(0, 1fr);
+	margin: 0 auto;
+	max-width: 96rem;
+	padding: 0.5rem clamp(0.75rem, 2vw, 1.5rem);
+	width: 100%;
+}
+
+@media (min-width: 900px) {
+	.single-player-page-content {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1600px) {
+	.single-player-page-content {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.single-player-page-content #annual-rosters {
+		grid-column: span 2;
+	}
+}
+
+.roster-team-logo--right {
+	align-self: center;
+	background: var(--white);
+	border: 1px solid var(--grey-dark);
+	border-radius: 0.25rem;
+	height: 2.75rem;
+	margin-left: auto;
+	object-fit: contain;
+	padding: 0.2rem;
+	width: 2.75rem;
+}
+
 .pt-player-card {
 	overflow: hidden;
 }
@@ -2752,4 +2839,59 @@ select {
     display: block;
     width: 100%;
     height: auto;
+}
+
+#player-info-content {
+	align-items: start;
+	display: grid;
+	gap: 1rem;
+	grid-template-columns: minmax(0, 1fr) minmax(6rem, 8rem);
+}
+
+#player-info > #player-photo {
+	aspect-ratio: 16 / 9;
+	display: block;
+	height: 12rem;
+	margin: -1rem -1rem 1rem;
+	object-fit: cover;
+	object-position: center 35%;
+	width: calc(100% + 2rem);
+}
+
+#player-info-content .headshot {
+	float: none;
+	grid-column: 2;
+	grid-row: 1;
+	height: auto;
+	justify-self: end;
+	margin: 0;
+	max-width: 8rem;
+	width: 100%;
+}
+
+#player-info-content #player-details {
+	grid-column: 1;
+	grid-row: 1;
+	min-width: 0;
+}
+
+@media (max-width: 36rem) {
+	#player-info-content {
+		grid-template-columns: minmax(0, 1fr) 5.5rem;
+	}
+
+	#player-info > #player-photo {
+		height: 9rem;
+	}
+
+	#player-info-content .headshot {
+		grid-column: 2;
+		grid-row: 2;
+		max-width: 5rem;
+	}
+
+	#player-info-content #player-details {
+		grid-column: 1;
+		grid-row: 2;
+	}
 }

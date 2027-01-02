@@ -31,10 +31,10 @@ PLAYER_CHANGE_BUTTON_PERMISSIONS = (
 
 PLAYER_PAGE_SECTION_CONTROLS = (
     (
-        "player-info",
+        "player-page-header",
         "✏️",
         "edit-player-info-control",
-        "player-info-content",
+        "player-info",
     ),
     (
         "annual-rosters",
@@ -97,6 +97,106 @@ def test_single_player_page_renders_one_player_only(client, players, annual_rost
 
 
 @pytest.mark.django_db
+def test_player_name_header_is_separate_from_site_branding_logo(
+    client, players, annual_rosters
+):
+    response = client.get(
+        reverse("single_player_page", args=[players.devin_taylor.pk])
+    )
+    page = parse_response(response)
+    branding = page.select_one(".site-branding")
+    player_info = page.find(id="player-info")
+
+    assert response.status_code == 200
+    assert branding is not None
+    assert branding.select_one(".site-branding-page-logo") is not None
+    assert branding.find(id="player-info") is None
+    assert player_info is not None
+    assert branding.find("h1", string="Devin Taylor") is not None
+    assert player_info.find("h1", string="Devin Taylor") is None
+
+
+@pytest.mark.django_db
+def test_player_name_is_in_page_header_not_repeated_in_profile_card(
+    client, players, annual_rosters
+):
+    response = client.get(
+        reverse("single_player_page", args=[players.devin_taylor.pk])
+    )
+    page = parse_response(response)
+    page_header = page.select_one(".site-branding-title h1")
+    player_info = page.find(id="player-info")
+
+    assert page_header is not None
+    assert page_header.get_text(strip=True) == "Devin Taylor"
+    assert player_info.find("h1", string="Devin Taylor") is None
+
+
+@pytest.mark.django_db
+def test_player_page_sections_are_cards_with_roster_team_logo_on_right(
+    client, players, annual_rosters
+):
+    response = client.get(
+        reverse("single_player_page", args=[players.devin_taylor.pk])
+    )
+    page = parse_response(response)
+
+    for section_id in (
+        "player-info",
+        "annual-rosters",
+        "other-accolades",
+        "transactions",
+        "summer-ball",
+    ):
+        section = page.find(id=section_id)
+        assert section is not None
+        assert "player-profile-card" in section.get("class", [])
+
+    roster_heading = page.find(id=f"roster-{annual_rosters.dt_fresh.pk}-heading")
+    team_logo = roster_heading.select_one(".roster-team-logo--right")
+    assert team_logo is not None
+    assert team_logo["src"] == annual_rosters.dt_fresh.team.logo
+
+
+@pytest.mark.django_db
+def test_player_action_shot_is_cropped_at_the_top_of_the_first_card(
+    client, players, annual_rosters
+):
+    response = client.get(
+        reverse("single_player_page", args=[players.devin_taylor.pk])
+    )
+    page = parse_response(response)
+    player_card = page.find(id="player-info")
+    action_shot = player_card.select_one("img.player-profile-action-shot")
+    assert action_shot is not None
+    assert action_shot["src"] == players.devin_taylor.action_shot
+    card_elements = [element for element in player_card.children if getattr(element, "name", None)]
+    assert card_elements[0] is action_shot
+
+
+@pytest.mark.django_db
+def test_player_sections_have_crimson_headers_without_colons(
+    client, players, annual_rosters
+):
+    response = client.get(
+        reverse("single_player_page", args=[players.devin_taylor.pk])
+    )
+    page = parse_response(response)
+
+    for section_id, title in (
+        ("annual-rosters", "Rosters"),
+        ("other-accolades", "Other Accolades"),
+        ("transactions", "Transactions"),
+        ("summer-ball", "Summer Ball"),
+    ):
+        section = page.find(id=section_id)
+        heading = section.select_one(".player-profile-section-heading")
+        assert heading is not None
+        assert heading.get_text(strip=True) == title
+        assert ":" not in heading.get_text()
+
+
+@pytest.mark.django_db
 def test_single_player_page_raises_404_if_not_in_database(
     client, players, annual_rosters
 ):
@@ -121,7 +221,7 @@ def test_single_player_page_renders_summer_teams(
     )
     assert response.status_code == 200
     assert "Devin Taylor" in response.content.decode()
-    assert "Summer Ball:" in response.content.decode()
+    assert "Summer Ball" in response.content.decode()
     assert (
         f"{this_year}: USA Collegiate National Team of the International Friendship League"
         in response.content.decode()
@@ -246,9 +346,9 @@ def test_single_player_page_renders_edit_control_beside_name_and_content_below(
     player.save(update_fields=["height", "weight"])
 
     response = client.get(reverse("single_player_page", args=[player.pk]))
-    player_info = parse_response(response).find(id="player-info")
-    player_info_elements = list(player_info.descendants)
-    player_heading = player_info.find(class_="player-heading")
+    page = parse_response(response)
+    player_info = page.find(id="player-info")
+    player_heading = page.select_one(".site-branding-title .player-heading")
     player_content = player_info.find(id="player-info-content")
 
     assert player_heading is not None
@@ -265,14 +365,11 @@ def test_single_player_page_renders_edit_control_beside_name_and_content_below(
     assert edit_button is not None
     assert edit_button["aria-label"] == "Edit player info"
     assert edit_button["title"] == "Edit player info"
-    assert edit_button["hx-target"] == "#player-info-content"
+    assert edit_button["hx-target"] == "#player-info"
     assert headshot is not None
     assert player_details is not None
     heading_elements = list(player_heading.descendants)
     assert heading_elements.index(player_name) < heading_elements.index(edit_control)
-    assert player_info_elements.index(player_heading) < player_info_elements.index(
-        player_content
-    )
     content_elements = list(player_content.descendants)
     assert content_elements.index(headshot) < content_elements.index(player_details)
 
@@ -411,9 +508,13 @@ def test_edit_player_control_renders_before_annual_rosters(
 
     player_info = page.find(id="player-info")
     annual_rosters_section = page.find(id="annual-rosters")
+    player_header = page.find(id="player-page-header")
     assert player_info is not None
     assert annual_rosters_section is not None
-    assert player_info.find("button", string="✏️")
+    assert player_header.find("button", string="✏️")
+    assert list(page.descendants).index(player_header) < list(page.descendants).index(
+        player_info
+    )
     assert list(page.descendants).index(player_info) < list(page.descendants).index(
         annual_rosters_section
     )
@@ -441,7 +542,7 @@ def test_add_accolade_control_renders_above_most_recent_roster(
     )
     assert add_accolade_button["hx-target"] == "#add-roster-accolade-control"
 
-    most_recent_roster = annual_rosters_section.find("h2")
+    most_recent_roster = annual_rosters_section.select_one(".roster-heading h2")
     section_elements = list(annual_rosters_section.descendants)
     assert section_elements.index(accolade_control) < section_elements.index(
         most_recent_roster
